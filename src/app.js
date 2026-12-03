@@ -15,9 +15,10 @@ import { createReader } from './read-aloud.js';
 import { deviceStorage } from './storage.js';
 import { setUpGrownUpPanel } from './grown-up-panel.js';
 import { dragHandTo, handKeyStep, moveHandByKey, moveTime, nearestHand, realClock, shownTime, swapAmPm } from './set-clock.js';
-import { clockFaceMarkup, facePoint, faceTransform, ringFontSize, VIEWBOX } from './clock-face.js';
+import { clockFaceMarkup, facePoint, paintFace, ringFontSize, VIEWBOX } from './clock-face.js';
 import { clockView } from './clock-view.js';
 import { startOffline } from './pwa.js';
+import { setUpQuiz } from './quiz-screen.js';
 
 const CENTRE = VIEWBOX / 2;
 // Settings for features that aren't built yet stay out of the settings panel.
@@ -37,6 +38,7 @@ const parts = Object.fromEntries([...face.querySelectorAll('[data-part]')].map((
 const hands = { hour: face.querySelector('[data-hand="hour"]'), minute: face.querySelector('[data-hand="minute"]') };
 
 let state = realClock();
+let quizScene = null; // the quiz's scene while the quiz is open
 let drag = null; // { hand, pointerId } while a hand is held
 let choice = readLookChoice(storage); // { look, pair } the child picked
 
@@ -73,7 +75,7 @@ function applyLook(lookId) {
   document.querySelector('meta[name="theme-color"]').content = look.accent;
   parts['ring-dress'].innerHTML = RING_ART[lookId];
   shownScene = null; // the new look's scene is drawn straight away, not faded in
-  applyScene(clockView(state, new Date(), options()).scene);
+  applyScene(quizScene ?? clockView(state, new Date(), options()).scene);
   sceneLayer.innerHTML = sceneMarkup('app', sceneHoles, [lookId]);
   $('decor').innerHTML = decorMarkup(lookId);
 }
@@ -170,18 +172,7 @@ function render() {
   const { colours } = view;
 
   // Analog clock
-  face.setAttribute('aria-label', view.clockLabel);
-  parts.ring.style.display = view.helpers ? '' : 'none';
-  parts['ring-numbers'].style.fill = colours.minutesRing ?? '';
-  parts.face.setAttribute('transform', faceTransform(view.helpers));
-  parts['hour-numbers'].style.fill = colours.hourNumbers;
-  parts['hour-turn'].setAttribute('transform', `rotate(${view.angles.hour} ${CENTRE} ${CENTRE})`);
-  parts['minute-turn'].setAttribute('transform', `rotate(${view.angles.minute} ${CENTRE} ${CENTRE})`);
-  parts['hour-colour'].style.stroke = colours.hourHand;
-  parts['hour-grip'].style.fill = colours.hourHand;
-  parts['minute-colour'].style.stroke = colours.minuteHand;
-  parts['minute-grip'].style.fill = colours.minuteHand;
-  parts.centre.style.fill = colours.hourHand;
+  paintFace(face, { angles: view.angles, colours, helpers: view.helpers, label: view.clockLabel });
   hands.hour.setAttribute('aria-valuenow', String(view.hourHandValue));
   hands.minute.setAttribute('aria-valuenow', String(view.minuteHandValue));
   for (const hand of Object.values(hands)) hand.setAttribute('aria-valuetext', view.time12);
@@ -216,8 +207,8 @@ function render() {
     fitSpeakLabel();
   }
 
-  // The scene behind everything
-  applyScene(view.scene);
+  // The scene behind everything: the quiz's own while it is open.
+  applyScene(quizScene ?? view.scene);
 }
 
 /** Changes the time shown. A change that gives the same time does nothing. */
@@ -280,6 +271,8 @@ $('back-to-now').addEventListener('click', () => {
 // --- Reading the time aloud ---------------------------------------------------
 
 const speakButton = $('speak-button');
+const quizButton = $('quiz-button');
+let quizScreen = null; // set up further down; Hear it there follows the reader too
 const SPEAK_LABELS = {
   ready: ['Hear it', 'Hear the time'],
   speaking: ['Speaking', 'Hear the time again'],
@@ -296,17 +289,60 @@ function showSpeech({ voice, speaking }) {
   speakButton.setAttribute('aria-label', name);
   if (state === 'none') speakButton.setAttribute('aria-disabled', 'true');
   else speakButton.removeAttribute('aria-disabled');
+  quizScreen?.showVoice({ voice, speaking });
 }
 
 /**
- * Shows the button's word only when it fits whole, so a child never sees a
- * cut-off word: otherwise the speaker picture alone. The button keeps its
- * full name for screen readers either way.
+ * Shows the buttons' words only when they fit whole, so a child never sees a
+ * cut-off word: otherwise the picture alone. "Hear it" gives up its word
+ * last. While its word doesn't fit: the quiz button gives up its word,
+ * then the read-aloud button sits snugger (less padding at its sides), then
+ * the gaps between the buttons narrow, then the "Now" sign puts its word
+ * under the dot and "Back to now" shows its picture alone (as on a small
+ * in-between screen), and only then does "Hear it" show its picture alone.
+ * Both buttons keep their full names for screen readers. If the row still
+ * overflows (such as with one more button in it), the gaps narrow and the
+ * sign shrinks anyway, and "Hear it" gets its word back if that made room.
  */
 function fitSpeakLabel() {
   const label = $('speak-label');
+  const tools = speakButton.parentElement;
+  const speakCut = () => label.scrollWidth > label.clientWidth + 1;
   speakButton.removeAttribute('data-picture-only');
-  if (label.scrollWidth > label.clientWidth + 1) speakButton.setAttribute('data-picture-only', '');
+  speakButton.removeAttribute('data-snug');
+  quizButton.removeAttribute('data-picture-only');
+  tools.removeAttribute('data-tight');
+  tools.removeAttribute('data-squeezed');
+  fitWords();
+  const rowOver = () => tools.scrollWidth > tools.clientWidth; // even 1 px over
+  if (rowOver()) tools.setAttribute('data-tight', '');
+  if (rowOver()) tools.setAttribute('data-squeezed', '');
+  // Any room that frees goes back to "Hear it", which keeps its word last.
+  if (tools.hasAttribute('data-tight') && speakButton.hasAttribute('data-picture-only')) {
+    speakButton.removeAttribute('data-picture-only');
+    speakButton.setAttribute('data-snug', '');
+    if (speakCut() || rowOver()) {
+      speakButton.removeAttribute('data-snug');
+      speakButton.setAttribute('data-picture-only', '');
+    }
+  }
+
+  function fitWords() {
+    if (!speakCut()) return;
+    quizButton.setAttribute('data-picture-only', '');
+    if (!speakCut()) return;
+    speakButton.setAttribute('data-snug', '');
+    if (!speakCut()) return;
+    tools.setAttribute('data-tight', '');
+    if (!speakCut()) return;
+    tools.setAttribute('data-squeezed', '');
+    if (!speakCut()) return;
+    // Nothing saved the word: the picture alone, and the row as it was.
+    tools.removeAttribute('data-tight');
+    tools.removeAttribute('data-squeezed');
+    speakButton.removeAttribute('data-snug');
+    speakButton.setAttribute('data-picture-only', '');
+  }
 }
 
 const reader = createReader({
@@ -390,6 +426,23 @@ setUpGrownUpPanel({
     settings = next;
     saveSettings(storage, settings);
     applySettings(); // the clock behind the panel changes straight away
+  },
+});
+
+// --- The quiz ------------------------------------------------------------------
+
+quizScreen = setUpQuiz({
+  opener: quizButton,
+  getOptions: options,
+  reader,
+  getRate: () => SPEECH_RATE[settings.talkingSpeed],
+  onScene(name) {
+    quizScene = name;
+    applyScene(name);
+  },
+  onClose() {
+    quizScene = null;
+    render(); // the clock's own scene comes back
   },
 });
 

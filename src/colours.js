@@ -119,3 +119,63 @@ export function partColours(lookId, pairId = 'theme', helpers = true) {
     plainText: look.ink,
   };
 }
+
+// Plain RGB mixing: t of the way from a to b, each channel rounded, as "#RRGGBB".
+function mix(a, b, t) {
+  const from = channels(a);
+  const to = channels(b);
+  return '#' + from.map((x, i) => {
+    const v = Math.round(x * 255 + (to[i] * 255 - x * 255) * t);
+    return v.toString(16).padStart(2, '0');
+  }).join('').toUpperCase();
+}
+
+/**
+ * The colours the quiz adds to a look (12-quiz.feature).
+ * tray: what the choices sit on. win: the right card after an answer, the
+ * soft colour pushed toward the accent (white in a dark look) until it
+ * stands out from the tray or the text on it would stop being readable.
+ * faded: the other cards. edge: a border for the right card, or null for
+ * looks whose cards already have a strong one. pairId: the hour and minute
+ * colours in use, so the win fill keeps them readable too.
+ */
+export function quizColours(lookId, pairId = 'theme') {
+  const look = LOOKS[lookId];
+  const dark = contrastRatio(look.card, '#000000') < 5;
+  const tray = dark ? mix(look.card, '#FFFFFF', 0.07) : look.card;
+
+  const p = partColours(lookId, pairId, true);
+  const texts = [p.hourDigits, p.minuteDigits, p.hourWords, p.minuteWords, look.ink, look.sub];
+  const toward = dark ? '#FFFFFF' : look.accent;
+  const goal = dark ? 1.8 : 1.35;
+  let win = look.soft;
+  for (let k = 0; k <= 35; k++) {
+    const c = mix(look.soft, toward, k * 0.02);
+    if (texts.some((t) => contrastRatio(t, c) < 4.5)) break;
+    win = c;
+    if (contrastRatio(c, tray) >= goal) break;
+  }
+
+  let edge = null;
+  if (lookId !== 'hero' && lookId !== 'unicorn') {
+    const to = dark ? look.sub : look.ctl;
+    edge = to;
+    for (let k = 0; k <= 20; k++) {
+      const c = mix(look.soft, to, k * 0.05);
+      if (contrastRatio(c, tray) >= 3) { edge = c; break; }
+    }
+  }
+
+  return { tray, win, faded: mix(look.card, look.sub, 0.06), edge };
+}
+
+/** colour mixed toward bg in 5% steps (at most 50%) while it keeps 4.6:1 against bg. */
+export function fadeColour(colour, bg) {
+  let best = colour;
+  for (let k = 1; k <= 10; k++) {
+    const c = mix(colour, bg, k * 0.05);
+    if (contrastRatio(c, bg) < 4.6) break;
+    best = c;
+  }
+  return best;
+}

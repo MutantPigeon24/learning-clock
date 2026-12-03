@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "styles.css"
+        ],
+        "createdAt": "2026-12-03T17:35:29.029Z",
+        "reason": "Claude: the quiz tray's sheet edge (3px top/left border on a bottom/side sheet), a round-3 review fix in the approved D3 design (docs/superpowers/specs/2026-12-03-quiz-design.md)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-03T17:35:29.044Z",
+        "reason": "Claude: .quiz-tray-bg/.quiz-foot-bg are the quiz tray's sheet edge, from the approved D3 design, not a side-tab card accent"
+      }
+    ]
+  }
+}

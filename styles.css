@@ -352,6 +352,12 @@ button:focus-visible,
   gap: var(--gap);
   min-height: var(--btn);
 }
+/* A full row (src/app.js decides, after the words): the buttons sit a little
+   closer, then the "Now" sign and "Back to now" take the small in-between
+   screen's shape below. */
+.tools[data-tight] {
+  gap: max(8px, calc(var(--gap) * 0.6));
+}
 
 /* The "Now" sign and the "Back to now" button share one place and size. */
 .now-sign,
@@ -411,12 +417,14 @@ button:focus-visible,
   box-shadow: 0 1px 0 rgba(11, 37, 69, 0.22);
 }
 
-/* A small in-between screen: the sign and button show only their picture,
-   with the word under the dot. */
-.layout[data-shape='in between'][data-small] .back-to-now {
+/* A small in-between screen, or a full row: the sign and button show only
+   their picture, with the word under the dot. */
+.layout[data-shape='in between'][data-small] .back-to-now,
+.tools[data-squeezed] .back-to-now {
   padding: 0;
 }
-.layout[data-shape='in between'][data-small] .back-label {
+.layout[data-shape='in between'][data-small] .back-label,
+.tools[data-squeezed] .back-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -428,6 +436,12 @@ button:focus-visible,
   padding: 0;
   gap: calc(var(--btn) * 0.06);
   font-size: max(14px, calc(var(--btn) * 0.22));
+}
+.tools[data-squeezed] .now-sign {
+  flex-direction: column;
+  padding: 0;
+  gap: calc(var(--btn) * 0.06);
+  font-size: max(16px, calc(var(--btn) * 0.22));
 }
 
 /* --- The scene and the look's pictures -------------------------------------- */
@@ -521,6 +535,11 @@ button:focus-visible,
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A tight row: less room at the sides, so the word still fits (src/app.js decides). */
+.speak-button[data-snug] {
+  gap: calc(var(--btn) * 0.1);
+  padding: 0 calc(var(--btn) * 0.16);
 }
 /* When the word doesn't fit, the speaker picture alone (src/app.js decides). */
 .speak-button[data-picture-only] .speak-label {
@@ -1022,3 +1041,612 @@ button:focus-visible,
 .layout[data-small] .setting-choice { padding: 0 12px; font-size: 15px; }
 .layout[data-small] .reset-note { font-size: 15px; }
 .layout[data-small] :is(.quiet-button, .done-button) { font-size: 16px; }
+
+/* --- The quiz button ------------------------------------------------------------
+   White with a ring in the look's control colour, like the other buttons, so
+   it never looks pressed or disabled. The word shows where the row has room
+   (src/app.js decides, with the read-aloud word). */
+
+.tool-button.quiz-button {
+  width: auto;
+  min-width: var(--btn);
+  gap: calc(var(--btn) * 0.12);
+  padding: 0 calc(var(--btn) * 0.32) 0 calc(var(--btn) * 0.2);
+  border: 3px solid var(--ctl);
+  border-radius: calc(var(--btn) / 2);
+  color: var(--accent);
+  box-shadow: 0 3px 0 rgba(11, 37, 69, 0.22);
+  font-size: max(17px, calc(var(--btn) * 0.3));
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* The look button follows straight after it. */
+.quiz-button ~ .tool-button {
+  margin-left: 0;
+}
+.tool-button.quiz-button .quiz-icon {
+  width: calc(var(--btn) * 0.6);
+  height: calc(var(--btn) * 0.6);
+  flex: none;
+  overflow: visible;
+}
+.quiz-label {
+  color: var(--ink);
+}
+.quiz-button[data-picture-only] {
+  padding: 0;
+  width: var(--btn);
+}
+.quiz-button[data-picture-only] .quiz-label {
+  display: none;
+}
+
+/* The quiz picture: a clock with a filled "?" badge in the accent colour. */
+.quiz-icon .quiz-icon-clock {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-icon .quiz-icon-badge {
+  fill: var(--accent);
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+.quiz-icon .quiz-icon-mark {
+  fill: var(--on-accent);
+  stroke: none;
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* --- The quiz -----------------------------------------------------------------
+   A full-screen dialog over the time-of-day scene and the look's pictures
+   (the clock screen is hidden while it is open). src/quiz-screen.js places
+   every box from quizLayout (--x, --y, --w, --h), and sets the sizes (--kid,
+   --cp, --r, --hs ...) and the quiz colours (--q-tray, --q-win, --q-faded,
+   --q-edge). Nothing grows, shrinks or moves after the answer: the states
+   change only fills, rings, tags and words. */
+
+body:has(.quiz[open]) .screen {
+  visibility: hidden;
+}
+
+.quiz {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+}
+.quiz::backdrop {
+  background: transparent;
+}
+
+.quiz :is(.quiz-close, .quiz-question, .quiz-hear-it, .quiz-tray-bg, .quiz-foot-bg, .quiz-heading, .quiz-choice, .quiz-footer, .quiz-piece) {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* The window is too small for the quiz: a plain message, and Close quiz. */
+.quiz-too-small {
+  display: none;
+}
+.quiz[data-too-small] :is(.quiz-question, .quiz-hear-it, .quiz-tray, .quiz-burst) {
+  display: none;
+}
+.quiz[data-too-small] .quiz-too-small {
+  display: block;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  translate: 0 -50%;
+  margin: 0;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  outline: none;
+}
+
+/* Close quiz: 64 px, or 48 px on phones, above a side tray. */
+.quiz-close {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--sub);
+  box-shadow: 0 0 0 2px rgba(11, 37, 69, 0.12), 0 3px 0 rgba(11, 37, 69, 0.18);
+  cursor: pointer;
+}
+.quiz-close svg {
+  width: 46%;
+  height: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+/* The question: a bare clock, or a flat card. */
+.quiz-question {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quiz-question.quiz-question-card {
+  padding: var(--cp);
+  border-radius: var(--r);
+  background: var(--card);
+}
+.quiz-question .sentence {
+  font-size: var(--fs);
+  text-align: center;
+  text-wrap: balance;
+}
+.quiz .clock-face {
+  cursor: inherit;
+  touch-action: manipulation;
+  pointer-events: none;
+}
+
+/* Hear it, for a words question: like the clock screen's read-aloud button. */
+.quiz-hear-it {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 0 rgba(11, 37, 69, 0.3);
+  cursor: pointer;
+}
+.quiz-hear-it[hidden] {
+  display: none;
+}
+.quiz-hear-it svg {
+  width: 52%;
+  height: 52%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-hear-it[data-no-voice] {
+  border: 3px dashed var(--soft-ink);
+  background: var(--soft);
+  color: var(--soft-ink);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* The tray: it comes up from the bottom (or sits on the right of a short
+   wide screen), with a visible edge in every look. */
+.quiz-tray-bg,
+.quiz-foot-bg {
+  background-color: var(--q-tray);
+  box-shadow: 0 -8px 30px rgba(11, 37, 69, 0.22);
+}
+.quiz-tray-bg {
+  border-top: 3px solid color-mix(in srgb, var(--card), var(--sub) 40%);
+  border-radius: calc(var(--r) * 1.4) calc(var(--r) * 1.4) 0 0;
+}
+.quiz[data-tray='side'] .quiz-tray-bg {
+  border-top: none;
+  border-left: 3px solid color-mix(in srgb, var(--card), var(--sub) 40%);
+  border-radius: calc(var(--r) * 1.4) 0 0 calc(var(--r) * 1.4);
+  box-shadow: -8px 0 30px rgba(11, 37, 69, 0.22);
+}
+/* A side tray's footer along the bottom of the screen: the tray reaches it. */
+.quiz-foot-bg {
+  border-top: 3px solid color-mix(in srgb, var(--card), var(--sub) 40%);
+  border-radius: calc(var(--r) * 1.4) 0 0 0;
+  clip-path: inset(-40px 0 0 -40px);
+}
+.quiz-foot-bg[hidden] {
+  display: none;
+}
+/* The two textures would meet out of step, so the joined tray is plain,
+   and the tray's edge stops where the footer's begins. */
+.quiz[data-foot-out] :is(.quiz-tray-bg, .quiz-foot-bg) {
+  background-image: none !important;
+}
+.quiz[data-foot-out] .quiz-tray-bg {
+  border-bottom-left-radius: 0;
+}
+
+/* The heading: the instruction, then the result in the same place. */
+.quiz-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--hs) * 0.35);
+  font-size: var(--hs);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  outline: none;
+}
+.quiz-motif {
+  display: flex;
+  flex: none;
+  width: calc(var(--hs) * 1.2);
+  height: calc(var(--hs) * 1.2);
+}
+.quiz-motif svg,
+.quiz-piece svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Less motion: two more still pictures, a little smaller. */
+.quiz-motif.quiz-motif-calm {
+  width: calc(var(--hs) * 1.1);
+  height: calc(var(--hs) * 1.1);
+}
+
+/* --- The choices ------------------------------------------------------------- */
+
+.quiz .card.quiz-choice {
+  --bw0: 3px; /* the card's own border */
+  --bw: var(--bw0);
+  --pt: var(--cp);
+  --pb: var(--cp);
+  --ps: var(--cp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The border sits inside the layout's padding (--cp), so what the card shows
+     gets all the room quizLayout kept for it; a thinner border adds padding. */
+  padding: calc(var(--pt) - var(--bw)) calc(var(--ps) - var(--bw)) calc(var(--pb) - var(--bw));
+  border-width: var(--bw);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--q-shadow);
+}
+:root:is([data-look='unicorn'], [data-look='hero']) .quiz .card.quiz-choice {
+  --bw0: 4px;
+}
+.quiz .card.quiz-choice.analog {
+  --pt: calc(var(--cp) * 0.5);
+  --pb: calc(var(--cp) * 0.5);
+  --ps: calc(var(--cp) * 0.5);
+}
+/* On phones the tags sit inside a band at the top of the card, the same
+   26 px band quizLayout adds (TAG_BAND), so the text sits a little low in
+   every state (it never moves). */
+.quiz[data-small] .card.quiz-choice:not(.analog) {
+  --pt: calc(var(--cp) + 26px);
+}
+.quiz-show {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.quiz-choice.analog .quiz-show .clock-face {
+  width: 100%;
+  height: 100%;
+}
+.quiz-choice .sentence {
+  font-size: var(--sentence);
+  text-wrap: balance;
+}
+.quiz-show .digits,
+.quiz-question .digits {
+  justify-content: center;
+}
+
+/* Pressed while asking: the shadow sinks, and nothing moves. After the
+   answer the choices do nothing, so they stop looking pressable. */
+.quiz .card.quiz-choice.is-waiting:active {
+  box-shadow: 0 2px 0 var(--q-shadow);
+}
+.quiz .card.quiz-choice[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* A raised choice's edge: 3:1 against the tray (Unicorn's rainbow border and
+   Hero's comic border are kept). */
+.quiz[data-edge] .card.quiz-choice:is(.is-waiting, .is-answer) {
+  border-color: var(--q-edge);
+}
+
+/* The ring: a gap in the tray's colour, then the look's control colour. */
+.quiz .card.quiz-choice:is(.is-won, .is-answer) {
+  box-shadow: 0 0 0 5px var(--q-tray), 0 0 0 var(--ring) var(--ctl);
+}
+.quiz {
+  --ring: 11px;
+}
+.quiz[data-small] {
+  --ring: 9px;
+}
+
+/* Right: a stronger fill, the ring and a tick. */
+.quiz .card.quiz-choice.is-won {
+  border-color: var(--ctl);
+  border-style: solid;
+  background: var(--q-win);
+}
+.quiz[data-calm] .card.quiz-choice.is-won {
+  box-shadow: 0 0 0 5px var(--q-tray), 0 0 0 var(--ring) var(--ctl), 0 0 36px 14px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* Faded, and the child's wrong pick: flat, a thin edge, a shade darker. */
+.quiz .card.quiz-choice:is(.is-faded, .is-picked) {
+  --bw: 2px;
+  border-color: color-mix(in srgb, var(--card), var(--sub) 25%);
+  border-style: solid;
+  background: var(--q-faded);
+  box-shadow: none;
+}
+/* The "You picked" frame is its own box, so the focus outline stays free. */
+.quiz-choice.is-picked::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 3px dashed var(--sub);
+  border-radius: calc(var(--r) + 8px);
+  pointer-events: none;
+}
+
+/* The tick, only ever for a right answer. */
+.quiz-tick {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ctl);
+  color: var(--q-tray);
+  align-items: center;
+  justify-content: center;
+}
+/* On phones it sits in the band kept at the top of every card, clear of the text. */
+.quiz[data-small] .quiz-tick {
+  top: 4px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+}
+/* A clock fills its card, so there the tick sits on the card's corner, clear
+   of the ring's numbers: smaller on small clocks, and mostly above the card,
+   whose neighbours are close beside it. So does a card's tick where the
+   corner inside would meet the digits or the sentence (src/quiz-screen.js
+   sets data-tick-out). */
+.quiz .quiz-choice.analog .quiz-tick,
+.quiz[data-tick-out] .quiz-choice .quiz-tick {
+  --tk: clamp(32px, calc(var(--w) * 0.19), 42px);
+  top: calc(var(--tk) * -0.45 - var(--bw));
+  right: calc(var(--tk) * -0.3 - var(--bw));
+  width: var(--tk);
+  height: var(--tk);
+}
+.quiz-tick svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-choice.is-won .quiz-tick {
+  display: flex;
+}
+
+/* Tags on the card's top edge, or inside its top-left corner on phones. */
+.quiz-tag {
+  display: none;
+  position: absolute;
+  left: 20px;
+  top: -19px;
+  z-index: 2;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.quiz[data-small] .quiz-tag {
+  left: 10px;
+  top: 4px;
+  font-size: 16px;
+  padding: 3px 11px;
+}
+/* In a compact tray the tags are the phone's size too. */
+.quiz[data-compact] .quiz-tag {
+  font-size: 16px;
+  padding: 3px 11px;
+}
+/* A clock fills its card, so its tags sit higher: their bottom edge stays
+   just above the clock, clear of the ring's numbers. */
+.quiz .quiz-choice.analog .quiz-tag {
+  top: auto;
+  bottom: calc(100% - var(--pt) + var(--bw) + 4px);
+}
+/* In a column (phones) the card above is close, so a clock card's tag sits
+   over its top-left corner instead, beside the clock: 24 px into the card,
+   or further in where the screen's edge is near (8 px or more from it). */
+.quiz[data-choices-in='column'] .quiz-choice.analog .quiz-tag {
+  top: -10px;
+  bottom: auto;
+  left: max(calc(8px - var(--x) - var(--bw)), calc(24px - var(--bw) - 6.8em));
+  box-sizing: border-box;
+  width: 6.8em;
+  justify-content: center;
+}
+.quiz-tag svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-tag-answer {
+  background: var(--ctl);
+  color: var(--card);
+}
+.quiz[data-dark] .quiz-tag-answer {
+  color: var(--on-accent);
+}
+.quiz-tag-picked {
+  border: 2px dashed var(--sub);
+  background: var(--soft);
+  color: var(--soft-ink);
+}
+.quiz-choice.is-answer .quiz-tag-answer,
+.quiz-choice.is-picked .quiz-tag-picked {
+  display: flex;
+}
+
+/* --- Done, Another one and the sticker spot ---------------------------------- */
+
+.quiz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+}
+.quiz-sticker-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--h);
+  height: var(--h);
+  visibility: hidden;
+}
+/* Their room is kept while asking, so nothing moves when they appear. */
+.quiz-done,
+.quiz-another {
+  visibility: hidden;
+  box-sizing: border-box;
+  height: var(--kid);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--kid) * 0.14);
+  border-radius: calc(var(--kid) / 2);
+  font-size: max(18px, calc(var(--kid) * 0.34));
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quiz[data-answered] :is(.quiz-done, .quiz-another) {
+  visibility: visible;
+}
+.quiz-done {
+  padding: 0 calc(var(--kid) * 0.32);
+  border: 3px solid var(--ctl);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(11, 37, 69, 0.22);
+}
+.quiz-done svg {
+  width: calc(var(--kid) * 0.44);
+  height: calc(var(--kid) * 0.44);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-another {
+  padding: 0 calc(var(--kid) * 0.36) 0 calc(var(--kid) * 0.26);
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.quiz-another .quiz-icon {
+  width: calc(var(--kid) * 0.56);
+  height: calc(var(--kid) * 0.56);
+  flex: none;
+  overflow: visible;
+}
+/* On the accent button the badge turns round: a light badge, an accent "?". */
+.quiz-another .quiz-icon-badge {
+  fill: var(--on-accent);
+  stroke: var(--accent);
+}
+.quiz-another .quiz-icon-mark {
+  fill: var(--accent);
+}
+.quiz :is(.quiz-close, .quiz-hear-it:not([data-no-voice]), .quiz-done, .quiz-another):active {
+  translate: 0 2px;
+}
+/* The app's focus ring (a dark ring inside the yellow outline) on the choices
+   and Another one too, whose own shadows would otherwise replace the dark
+   ring, leaving pale yellow alone on a light tray. */
+.quiz .card.quiz-choice:focus-visible {
+  box-shadow: 0 0 0 3px #0B1035, 0 6px 0 var(--q-shadow);
+}
+.quiz .quiz-another:focus-visible {
+  box-shadow: 0 0 0 3px #0B1035 !important; /* over the look's button style, set inline */
+}
+
+/* --- The burst -----------------------------------------------------------------
+   About 11 pieces spring from the chosen card into the room around it, clear
+   of every word and the other cards (burstSpots in src/quiz-screen.js). */
+
+.quiz-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.quiz-piece {
+  display: block;
+  opacity: 0;
+  animation: quiz-spring 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes quiz-spring {
+  0% { opacity: 0; translate: var(--dx) var(--dy); scale: 0.3; }
+  15% { opacity: 1; }
+  45% { translate: 0 0; scale: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-piece {
+    display: none;
+  }
+}

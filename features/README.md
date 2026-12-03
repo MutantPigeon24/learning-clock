@@ -16,6 +16,7 @@ Each `.feature` file describes one part of the Learning Clock in Gherkin.
 | `09-calendar.feature` | **Future:** calendar screen for days, weeks, months, years and seasons, using the same ideas as the clock |
 | `10-looks.feature` | Six looks children can pick; each look's own world, its own version of each scene and its own way of changing between them |
 | `11-hour-and-minute-colours.feature` | Hour colour and minute colour on the same parts of every display, the minutes ring, each look's own pair, pairs a child can pick, contrast, and the helpers switched off |
+| `12-quiz.feature` | The quiz: one question with three choices, on a screen of its own, in all six pairings of analog, digital and words; 5-minute times; wrong choices from real mistakes; the gentle wrong-answer and celebrated right-answer endings; Done and Another one; the grown-up's settings |
 
 Tags: `@future` means not in the first version (on a whole feature, or on one `Rule:`). `@low-priority` means build it after everything else works.
 
@@ -140,6 +141,8 @@ None at the moment.
 
 ## Possible later additions (not planned yet)
 - Special days on the calendar, such as birthdays and holidays.
+- A record of quizzes (scores or history), for a grown-up to look at.
+- Stickers for right answers, and a sticker book (next: they'll get their own feature file).
 
 ## Open questions
 

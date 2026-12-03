@@ -8,7 +8,7 @@
 // run `npm run stamp` to update it. Changing BUILD changes this file, which is
 // how the browser notices a new version.
 
-const BUILD = '5b56028bdbab';
+const BUILD = 'edb9b6fca7e5';
 const CACHE_PREFIX = 'learning-clock-';
 const CACHE = CACHE_PREFIX + BUILD;
 const START_PAGE = './index.html';
@@ -34,12 +34,16 @@ const FILES = [
   './src/colours.js',
   './src/grown-up-check.js',
   './src/grown-up-panel.js',
+  './src/jingle.js',
   './src/layout.js',
   './src/look-art.js',
   './src/look-choice.js',
   './src/look-picker.js',
   './src/panel.js',
   './src/pwa.js',
+  './src/quiz.js',
+  './src/quiz-screen.js',
+  './src/quiz-view.js',
   './src/read-aloud.js',
   './src/scene-art.js',
   './src/set-clock.js',

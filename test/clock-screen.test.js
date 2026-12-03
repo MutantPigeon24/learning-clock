@@ -118,6 +118,21 @@ describe('The clock face', () => {
     assert.match(svg, /data-hand="minute" role="slider" tabindex="0" aria-label="Minute hand" aria-valuemin="0" aria-valuemax="59"/);
   });
 
+  test('the default face is the interactive one, with two sliders and both grips', () => {
+    assert.equal(clockFaceMarkup({ interactive: true }), svg);
+    assert.equal(svg.match(/role="slider"/g).length, 2);
+    assert.equal(svg.match(/tabindex="0"/g).length, 2);
+    assert.match(svg, /data-part="hour-grip"/);
+    assert.match(svg, /data-part="minute-grip"/);
+  });
+
+  test('a read-only face has no sliders, focus, grips or focus rings, and is an image', () => {
+    const still = clockFaceMarkup({ interactive: false });
+    assert.doesNotMatch(still, /tabindex|role="slider"|focus-ring|-grip|aria-value/);
+    assert.match(still, /role="img"/);
+    assert.deepEqual([...still.matchAll(/data-hand="(\w+)"/g)].map((m) => m[1]), ['hour', 'minute']);
+  });
+
   test('the hour hand is shorter and thicker, with a bigger grip', () => {
     const hand = (name) => svg.split(`data-hand="${name}"`)[1];
     const tipOf = (h) => Number(h.match(/y2="([\d.]+)"/)[1]);
