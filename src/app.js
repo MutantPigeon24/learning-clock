@@ -18,8 +18,8 @@ import { dragHandTo, handKeyStep, moveHandByKey, moveTime, nearestHand, realCloc
 import { clockFaceMarkup, facePoint, paintFace, ringFontSize, VIEWBOX } from './clock-face.js';
 import { clockView } from './clock-view.js';
 import { startOffline } from './pwa.js';
-import { setUpQuiz } from './quiz-screen.js';
-import { addAnswer, openPrize, readPrizes, savePrizes } from './prizes.js';
+import { hearItState, setUpQuiz } from './quiz-screen.js';
+import { addAnswer, addBadge, openPrize, PRIZES_KEY, readPrizes, savePrizes } from './prizes.js';
 import { setUpPrize } from './prize-screen.js';
 import { setUpBook } from './badge-book.js';
 
@@ -297,7 +297,9 @@ function showSpeech({ voice, speaking }) {
   // Every other Hear it (the prize's and the book's) is off with no voice too.
   for (const button of document.querySelectorAll('[data-hear]')) {
     button.toggleAttribute('data-no-voice', voice === 'none');
-    if (voice === 'none') button.setAttribute('aria-disabled', 'true');
+    const { name, disabled } = hearItState(voice);
+    button.setAttribute('aria-label', name);
+    if (disabled) button.setAttribute('aria-disabled', 'true');
     else button.removeAttribute('aria-disabled');
   }
 }
@@ -471,11 +473,17 @@ function keepPrizes(next) {
   savePrizes(storage, prizes);
 }
 
+// Another window of the app (the installed one and a browser tab, say) changed
+// them: carry on from there, so neither window's badges are lost.
+window.addEventListener('storage', (e) => {
+  if (e.key === PRIZES_KEY) prizes = readPrizes(storage);
+});
+
 const prizeScreen = setUpPrize({
   // The same badge stays in the present until it is opened.
   getPrize: () => (waiting ??= openPrize(prizes)),
   keepPrize() {
-    keepPrizes(waiting.state);
+    keepPrizes(addBadge(prizes, waiting.badge).state);
     waiting = null;
   },
   reader,

@@ -2107,6 +2107,7 @@ body:has(.quiz[open]) .screen {
 }
 .badge-picture,
 .badge-shape {
+  pointer-events: none; /* holding a finger here never opens the browser's picture menu */
   position: absolute;
   inset: 3%;
   width: 94%;
@@ -2372,12 +2373,16 @@ body:has(.quiz[open]) .screen {
   text-align: left;
   cursor: pointer;
 }
+.book-tab[aria-selected='true'] .badge-shape {
+  background: #8B78D0;
+}
 .book-tab[aria-selected='true'] {
   border-color: #FFD43B;
   background: #FFFFFF;
   color: #35215F;
 }
-.book-tab img {
+.book-tab-picture {
+  position: relative;
   width: 58px;
   height: 58px;
   flex: none;
@@ -2435,11 +2440,14 @@ body:has(.quiz[open]) .screen {
   width: var(--picture, 90px);
   height: var(--picture, 90px);
 }
-.book-picture img {
+.book-picture img,
+.book-tab-picture img {
+  display: block;
+  pointer-events: none;
   width: 100%;
   height: 100%;
 }
-.book-picture .badge-shape {
+:is(.book-picture, .book-tab-picture) .badge-shape {
   display: block;
   inset: 6%;
   width: 88%;
@@ -2495,11 +2503,9 @@ body:has(.quiz[open]) .screen {
   justify-content: center;
   gap: 16px;
 }
-.badge-look .badge-card {
+/* On the stage, not the card, so it plays once and not after every touch. */
+.badge-look[open] .badge-look-stage {
   animation: card-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-.badge-look .badge-card[data-held] {
-  animation: none;
 }
 
 /* Phones, either way up. */
@@ -2527,9 +2533,13 @@ body:has(.quiz[open]) .screen {
   .book-title { font-size: 25px; }
   .book-stars { font-size: 16px; }
   .book-tab { flex: 1 1 0; min-height: 56px; gap: 4px; padding: 2px 8px 2px 4px; border-radius: 18px; }
-  .book-tab img { width: 42px; height: 42px; }
+  .book-tab-picture { width: 42px; height: 42px; }
   .book-tab-name { font-size: 17px; }
   .book-tile { border-radius: 16px; }
+}
+/* Small windows: slimmer buttons, so all three fit on a line. */
+@media (max-width: 680px) {
+  .prize-button { padding: 0 14px; gap: 7px; font-size: 18px; }
 }
 /* Narrow phones held upright: Keep playing on its own line. */
 @media (max-width: 480px) {
@@ -2545,7 +2555,7 @@ body:has(.quiz[open]) .screen {
   .book-page { grid-column: 1 / -1; }
 }
 @media (max-height: 500px) and (min-width: 561px) and (max-width: 780px) {
-  .book-tab img { display: none; }
+  .book-tab-picture { display: none; }
   .book-tab { padding-left: 12px; }
 }
 
@@ -2558,7 +2568,6 @@ body:has(.quiz[open]) .screen {
   .prize .present.is-shaking,
   .prize .present-lid,
   .prize .badge-card,
-  .badge-look .badge-card,
   .badge-card :is(.badge-foil, .badge-glitter, .badge-sheen) {
     animation: none !important;
   }
@@ -2566,7 +2575,7 @@ body:has(.quiz[open]) .screen {
   .prize-flash { display: none; }
   .prize[data-phase='shadow'] .present { visibility: hidden; }
   .prize[data-phase='shadow'] .badge-card,
-  .badge-look .badge-card { animation: calm-in 0.7s ease-out both !important; }
+  .badge-look[open] .badge-look-stage { animation: calm-in 0.7s ease-out both !important; }
   .prize[data-phase='shown'] .badge-shape { animation: calm-out 1s ease-out both; }
   .badge-card[data-held] { transform: none; }
 }

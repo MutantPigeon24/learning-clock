@@ -14,6 +14,7 @@ const ATTACK = 0.03;
 
 let context = null;
 let contextClass = null;
+let playing = []; // the oscillators started and not yet over
 
 /** How long some notes last, in seconds. */
 export const seconds = (notes) => Math.max(...notes.map((n) => n.start + n.length));
@@ -47,9 +48,23 @@ export function playNotes(notes, AudioContextClass = globalThis.AudioContext) {
       gain.connect(context.destination);
       oscillator.start(begin);
       oscillator.stop(end);
+      playing.push(oscillator);
+      oscillator.onended = () => { playing = playing.filter((o) => o !== oscillator); };
     }
     return Math.round(seconds(notes) * 1000);
   } catch {
     return 0;
   }
+}
+
+/** Stops everything playNotes started, notes still to come included. */
+export function stopNotes() {
+  for (const oscillator of playing) {
+    try {
+      oscillator.stop();
+    } catch {
+      // already over
+    }
+  }
+  playing = [];
 }

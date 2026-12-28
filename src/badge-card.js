@@ -22,7 +22,7 @@ export function cardText(badge, { count = 0, isNew = false, secret = false } = {
     ...shared,
     name: badge.name,
     story: badge.story,
-    count: isNew ? 'New!' : count > 1 ? `You have ${count}` : '',
+    count: isNew ? 'New!' : `You have ${count}`,
     spoken: `${badge.name}. ${badge.story}`,
   };
 }

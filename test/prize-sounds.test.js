@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TAPS, drumRoll, FANFARES } from '../src/prize-sounds.js';
-import { playNotes, seconds, PEAK_GAIN } from '../src/sound.js';
+import { playNotes, seconds, stopNotes, PEAK_GAIN } from '../src/sound.js';
 import { RARITIES } from '../src/badges.js';
 
 const all = [...TAPS, drumRoll(1.6), ...Object.values(FANFARES)];
@@ -49,4 +49,24 @@ test('notes at the same moment never add up to a harsh sound', () => {
 
 test('with no Web Audio nothing plays and nothing breaks', () => {
   assert.equal(playNotes(TAPS[0], undefined), 0);
+});
+
+test('stopNotes silences notes playing and notes still to come', () => {
+  const stops = [];
+  const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  class Fake {
+    currentTime = 0;
+    createOscillator() {
+      const own = [];
+      stops.push(own);
+      return { frequency: param, connect() {}, start() {}, stop: (at) => own.push(at) };
+    }
+    createGain() { return { gain: param, connect() {} }; }
+  }
+  playNotes(FANFARES.legendary, Fake);
+  assert.ok(stops.length > 10 && stops.every((s) => s.length === 1));
+  stopNotes();
+  assert.ok(stops.every((s) => s.length === 2 && s[1] === undefined));
+  stopNotes();
+  assert.ok(stops.every((s) => s.length === 2), 'stopped once');
 });

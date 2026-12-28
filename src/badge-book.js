@@ -34,7 +34,7 @@ export function bookGrid(w, h, count = 12) {
 /** What a tile says: { name, count, label }. label (for screen readers) keeps a secret too. */
 export function tileText(badge, count, place, total = 12) {
   if (!count) return { name: SECRET.name, count: '', label: `Badge ${place} of ${total}. Not found yet.` };
-  return { name: badge.name, count: count > 1 ? `×${count}` : '', label: `${badge.name}. You have ${count}.` };
+  return { name: badge.name, count: `×${count}`, label: `${badge.name}. You have ${count}.` };
 }
 
 /** Under the title: how far the next prize is. */
@@ -55,6 +55,14 @@ export function setUpBook({ opener, getState, reader, getRate }) {
 
   const badgesOf = (id) => BADGES.filter((b) => b.theme === id);
 
+  function stillOf(badge) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.draggable = false;
+    img.src = badgeFiles(badge).still;
+    return img;
+  }
+
   const tabEls = THEMES.map((t, i) => {
     const tab = document.createElement('button');
     tab.type = 'button';
@@ -62,7 +70,7 @@ export function setUpBook({ opener, getState, reader, getRate }) {
     tab.id = `book-tab-${t.id}`;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-controls', 'book-page');
-    tab.innerHTML = `<img alt="" src="${badgeFiles(badgesOf(t.id)[0]).still}"><span class="book-tab-words"><span class="book-tab-name">${t.name}</span><span class="book-tab-found"></span></span>`;
+    tab.innerHTML = `<span class="book-tab-picture"></span><span class="book-tab-words"><span class="book-tab-name">${t.name}</span><span class="book-tab-found"></span></span>`;
     tab.addEventListener('click', () => turnTo(t.id));
     tab.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -80,6 +88,9 @@ export function setUpBook({ opener, getState, reader, getRate }) {
     dialog.dataset.theme = theme;
     THEMES.forEach((t, i) => {
       const { found, total } = themeProgress(state, t.id);
+      // A badge the child has, or a shape until there is one.
+      const mine = badgesOf(t.id).find((b) => state.counts[b.id]);
+      tabEls[i].querySelector('.book-tab-picture').replaceChildren(mine ? stillOf(mine) : badgeShape(badgesOf(t.id)[0]));
       tabEls[i].setAttribute('aria-selected', String(t.id === theme));
       tabEls[i].tabIndex = t.id === theme ? 0 : -1;
       tabEls[i].querySelector('.book-tab-found').textContent = `${found} of ${total} found`;
@@ -99,11 +110,7 @@ export function setUpBook({ opener, getState, reader, getRate }) {
     const picture = document.createElement('span');
     picture.className = 'book-picture';
     if (count) {
-      const img = document.createElement('img');
-      img.alt = '';
-      img.draggable = false;
-      img.src = badgeFiles(badge).still;
-      picture.append(img);
+      picture.append(stillOf(badge));
       button.dataset.rarity = badge.rarity;
     } else {
       picture.append(badgeShape(badge));
@@ -162,6 +169,7 @@ export function setUpBook({ opener, getState, reader, getRate }) {
   // --- Opening and closing ---
 
   function open(id = theme) {
+    reader.stop(); // the clock's own Hear it
     dialog.showModal();
     turnTo(id);
     $('book-title').focus();
@@ -173,10 +181,12 @@ export function setUpBook({ opener, getState, reader, getRate }) {
     page.replaceChildren();
     opener.focus();
   });
-  new ResizeObserver(() => {
+  const refit = () => {
     place();
     if (shown) fitCard(shown.card, lookStage.clientWidth, lookStage.clientHeight);
-  }).observe(dialog);
+  };
+  new ResizeObserver(refit).observe(dialog);
+  document.fonts?.addEventListener('loadingdone', refit); // the story's font may load with the first card
 
   return { open };
 }

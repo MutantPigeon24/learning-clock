@@ -9,13 +9,14 @@ import { readStored, writeStored } from './storage.js';
 export const STARS = 5;
 /** After this many repeats in a row, the next badge is a new one. */
 const MOST_REPEATS = 2;
-const KEY = 'learning-clock:badges';
+/** Where the stars and badges are kept on the device. */
+export const PRIZES_KEY = 'learning-clock:badges';
 
 const whole = (v, least) => Number.isInteger(v) && v >= least;
 
 /** The state kept on the device. Anything missing or damaged is left out. */
 export function readPrizes(storage) {
-  const stored = readStored(storage, KEY);
+  const stored = readStored(storage, PRIZES_KEY);
   const { stars, counts, repeats } = stored && typeof stored === 'object' ? stored : {};
   const kept = counts && typeof counts === 'object' ? counts : {};
   return {
@@ -25,7 +26,7 @@ export function readPrizes(storage) {
   };
 }
 
-export const savePrizes = (storage, state) => writeStored(storage, KEY, state);
+export const savePrizes = (storage, state) => writeStored(storage, PRIZES_KEY, state);
 
 /** A right answer earns a star. A wrong one changes nothing. */
 export const addAnswer = (state, right) => (right ? { ...state, stars: Math.min(state.stars + 1, STARS) } : state);
@@ -44,7 +45,11 @@ function pick(badges, random) {
 export function openPrize(state, random = Math.random) {
   if (!prizeWaiting(state)) throw new Error(`No prize is waiting (${state.stars} stars)`);
   const missing = BADGES.filter((b) => !state.counts[b.id]);
-  const badge = pick(state.repeats >= MOST_REPEATS && missing.length > 0 ? missing : BADGES, random);
+  return addBadge(state, pick(state.repeats >= MOST_REPEATS && missing.length > 0 ? missing : BADGES, random));
+}
+
+/** Puts a badge in the collection: { state, badge, isNew, count }. The stars start again. */
+export function addBadge(state, badge) {
   const isNew = !state.counts[badge.id];
   const count = (state.counts[badge.id] ?? 0) + 1;
   return {

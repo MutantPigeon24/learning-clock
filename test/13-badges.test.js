@@ -12,7 +12,7 @@ import { glowFor, prizeStep, TIMES } from '../src/prize-screen.js';
 import { MIN_STAR, quizLayout, screenSizes, starSpot, tagPlaces } from '../src/layout.js';
 import { pairingsThatFit } from '../src/quiz-screen.js';
 import { BADGES, THEMES, RARITIES, badgeFiles, rarityOf } from '../src/badges.js';
-import { STARS, addAnswer, prizeWaiting, openPrize, readPrizes, savePrizes, themeProgress } from '../src/prizes.js';
+import { STARS, addAnswer, addBadge, prizeWaiting, openPrize, readPrizes, savePrizes, themeProgress } from '../src/prizes.js';
 
 const KEY = 'learning-clock:badges';
 const fresh = () => readPrizes(fakeStorage());
@@ -217,7 +217,7 @@ describe('What a card and a tile say', () => {
   test('a found badge: its name, story, rarity and count', () => {
     assert.deepEqual(cardText(lola, { count: 3 }), { rarity: 'Common', stars: 1, name: lola.name, story: lola.story, count: 'You have 3', spoken: `${lola.name}. ${lola.story}` });
     assert.equal(cardText(lola, { count: 1, isNew: true }).count, 'New!');
-    assert.equal(cardText(lola, { count: 1 }).count, '');
+    assert.equal(cardText(lola, { count: 1 }).count, 'You have 1');
   });
 
   test('a badge still to find keeps its name and story secret everywhere', () => {
@@ -229,7 +229,7 @@ describe('What a card and a tile say', () => {
   });
 
   test('a tile shows how many', () => {
-    assert.deepEqual(tileText(lola, 1, 1), { name: lola.name, count: '', label: `${lola.name}. You have 1.` });
+    assert.deepEqual(tileText(lola, 1, 1), { name: lola.name, count: '×1', label: `${lola.name}. You have 1.` });
     assert.equal(tileText(lola, 12, 1).count, '×12');
   });
 
@@ -252,4 +252,11 @@ test('all 12 badges fit a page of the book without scrolling', () => {
     assert.ok(g.columns * g.w + (g.columns - 1) * 10 <= w && g.rows * g.h + (g.rows - 1) * 10 <= h, `${w} × ${h}`);
     assert.ok(g.w >= 64 && g.h >= 64 && g.picture >= 40, `${w} × ${h} ${JSON.stringify(g)}`);
   }
+});
+
+test('a badge goes into whatever the collection is by then', () => {
+  const [a, b] = BADGES;
+  const won = addBadge({ stars: 5, counts: { [b.id]: 2 }, repeats: 1 }, a);
+  assert.deepEqual(won, { state: { stars: 0, counts: { [b.id]: 2, [a.id]: 1 }, repeats: 0 }, badge: a, isNew: true, count: 1 });
+  assert.equal(addBadge(won.state, a).state.repeats, 1);
 });

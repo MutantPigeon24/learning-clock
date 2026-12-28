@@ -121,8 +121,8 @@ export function clockHubLayout(W, H) {
 // --- Where everything goes on the quiz screen ---------------------------------
 // D3 in design/quiz-mockups: the question on the scene at the top, the close
 // button in the top right corner, and a tray along the bottom holding the
-// heading, the three choices and the footer (Done, Another one and the hidden
-// sticker spot, always reserved so nothing moves when the quiz ends).
+// heading, the three choices and the footer (Done and Another one, always
+// reserved so nothing moves when the quiz ends).
 
 /** Answer clocks, and an analog question, are never smaller than this. */
 export const MIN_ANSWER_CLOCK = 128;

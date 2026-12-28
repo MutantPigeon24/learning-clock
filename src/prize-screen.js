@@ -6,7 +6,7 @@
 
 import { badgeFiles, RARITIES } from './badges.js';
 import { badgeCard, cardText, fitCard } from './badge-card.js';
-import { playNotes } from './sound.js';
+import { playNotes, stopNotes } from './sound.js';
 import { drumRoll, FANFARES, TAPS } from './prize-sounds.js';
 
 export const TAPS_TO_OPEN = TAPS.length;
@@ -70,8 +70,16 @@ export function setUpPrize({ getPrize, keepPrize, reader, getRate, onClose }) {
   let card = null;
   let how = 'close';
   let timers = [];
+  let naming = null; // the timer that says "You found ...!" after the fanfare
 
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  // Never a sound from the background.
+  const play = (notes) => (document.hidden ? 0 : playNotes(notes));
+  function hush() {
+    clearTimeout(naming);
+    stopNotes();
+    reader.stop();
+  }
   const HINTS = ['Tap the present!', 'Tap it again!', 'One more tap!'];
 
   function show() {
@@ -119,12 +127,12 @@ export function setUpPrize({ getPrize, keepPrize, reader, getRate, onClose }) {
     step = next;
     show();
     shake();
-    playNotes(TAPS[step.taps - 1]);
+    play(TAPS[step.taps - 1]);
     if (step.phase !== 'bursting') return;
     keepPrize(); // before anything plays: closing the app now can't lose it
     const times = TIMES[prize.badge.rarity];
     title.focus(); // the present is no longer a button
-    later(() => playNotes(drumRoll((times.bursting + times.shadow) / 1000 - 0.5)), 350);
+    later(() => play(drumRoll((times.bursting + times.shadow) / 1000 - 0.5)), 350);
     later(rise, times.bursting);
   }
 
@@ -147,8 +155,10 @@ export function setUpPrize({ getPrize, keepPrize, reader, getRate, onClose }) {
     title.textContent = `You found ${prize.badge.name}!`;
     status.textContent = `${title.textContent} ${prize.isNew ? 'It is new.' : `You have ${prize.count} now.`}`;
     throwConfetti(PIECES[prize.badge.rarity]);
-    const ms = playNotes(FANFARES[prize.badge.rarity]);
-    later(() => reader.speak(title.textContent, getRate()), Math.max(ms, 300));
+    const ms = play(FANFARES[prize.badge.rarity]);
+    naming = setTimeout(() => {
+      if (!document.hidden) reader.speak(title.textContent, getRate());
+    }, Math.max(ms, 300));
   }
 
   function throwConfetti(count) {
@@ -169,7 +179,9 @@ export function setUpPrize({ getPrize, keepPrize, reader, getRate, onClose }) {
 
   present.addEventListener('click', tap);
   hearIt.addEventListener('click', () => {
-    if (!hearIt.hasAttribute('aria-disabled')) reader.speak(cardText(prize.badge).spoken, getRate());
+    if (hearIt.hasAttribute('aria-disabled')) return;
+    hush(); // the story, not the fanfare or the name still to come
+    reader.speak(cardText(prize.badge).spoken, getRate());
   });
   const leave = (where) => () => {
     how = where;
@@ -181,13 +193,18 @@ export function setUpPrize({ getPrize, keepPrize, reader, getRate, onClose }) {
   dialog.addEventListener('close', () => {
     timers.forEach(clearTimeout);
     timers = [];
-    reader.stop();
+    hush();
     confetti.replaceChildren();
     holder.replaceChildren();
     card = null;
     onClose(how, prize.badge);
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && dialog.open) hush();
+  });
   new ResizeObserver(place).observe(stage);
+  // The story's font may first load with the first card; its words then take other room.
+  document.fonts?.addEventListener('loadingdone', place);
 
   return { open };
 }
