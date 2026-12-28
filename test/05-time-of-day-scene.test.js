@@ -145,3 +145,11 @@ for (const [name, s] of Object.entries(SCREENS)) {
     assert.ok(spot.sunrise.x <= spot.sunset.x);
   });
 }
+
+test('the sun starts after the badge book button, where that leaves room', () => {
+  const rect = ([left, top, right, bottom]) => ({ left, top, right, bottom });
+  const phone = { clock: rect([24, 80, 388, 665]), cards: [rect([24, 677, 388, 732])], corner: rect([303, 2, 410, 109]) };
+  assert.equal(skyBand({ ...phone, button: rect([24, 16, 174, 68]) }).left, 178);
+  assert.equal(skyBand({ ...phone, button: rect([24, 16, 260, 68]) }).left, 24, 'no room beside it');
+  assert.equal(skyBand({ ...phone, button: rect([300, 850, 352, 902]) }).left, 24, 'a button at the bottom of the screen');
+});

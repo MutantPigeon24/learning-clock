@@ -6,6 +6,11 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { examples } from './support/gherkin-examples.js';
 import { fakeStorage, brokenStorage } from './support/fake-storage.js';
+import { cardShape, cardText } from '../src/badge-card.js';
+import { bookGrid, starsText, tileText } from '../src/badge-book.js';
+import { glowFor, prizeStep, TIMES } from '../src/prize-screen.js';
+import { MIN_STAR, quizLayout, screenSizes, starSpot, tagPlaces } from '../src/layout.js';
+import { pairingsThatFit } from '../src/quiz-screen.js';
 import { BADGES, THEMES, RARITIES, badgeFiles, rarityOf } from '../src/badges.js';
 import { STARS, addAnswer, prizeWaiting, openPrize, readPrizes, savePrizes, themeProgress } from '../src/prizes.js';
 
@@ -162,4 +167,89 @@ describe('The badge book counts each theme', () => {
     assert.deepEqual(themeProgress(state, THEMES[0].id), { found: 2, total: 12 });
     assert.deepEqual(themeProgress(state, THEMES[1].id), { found: 0, total: 12 });
   });
+});
+
+describe('The stars in the quiz', () => {
+  const sizes = [[1280, 800], [1440, 900], [1024, 768], [800, 1280], [768, 1024], [1000, 900], [412, 915], [915, 412], [360, 640], [640, 360], [470, 470], [616, 656]];
+  const meet = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const [W, H] of sizes) {
+    test(`${W} × ${H}: on screen and clear of everything else, before and after the answer`, () => {
+      for (const { question, answer } of pairingsThatFit(W, H)) {
+        const l = quizLayout(W, H, question, answer);
+        const s = starSpot(l, W, H, answer);
+        assert.ok(s, `${question}→${answer} has room`);
+        assert.ok(s.size >= MIN_STAR && s.x >= 0 && s.y >= 0 && s.x + s.w <= W && s.y + s.h <= H);
+        const others = [l.question, l.hearIt, l.close, l.heading, l.footer, ...l.choices, ...tagPlaces(l, screenSizes(W, H), answer)].filter(Boolean);
+        for (const box of others) assert.ok(!meet(s, box), `${question}→${answer} ${JSON.stringify(s)} meets ${JSON.stringify(box)}`);
+      }
+    });
+  }
+});
+
+describe('Opening the present', () => {
+  test('three taps, then only time moves it on', () => {
+    let s = { phase: 'wrapped', taps: 0 };
+    const seen = [];
+    for (const event of ['tap', 'done', 'tap', 'tap', 'tap', 'tap', 'done', 'tap', 'done', 'tap', 'done']) {
+      s = prizeStep(s, event);
+      seen.push(`${s.phase} ${s.taps}`);
+    }
+    assert.deepEqual(seen, ['wrapped 1', 'wrapped 1', 'wrapped 2', 'bursting 3', 'bursting 3', 'bursting 3', 'shadow 3', 'shadow 3', 'shown 3', 'shown 3', 'shown 3']);
+  });
+
+  test('the light climbs a rarity a tap and stops at the badge\'s own', () => {
+    const glows = (rarity) => [0, 1, 2, 3].map((taps) => glowFor(rarity, taps));
+    assert.deepEqual(glows('common'), [null, 'common', 'common', 'common']);
+    assert.deepEqual(glows('rare'), [null, 'rare', 'rare', 'rare']);
+    assert.deepEqual(glows('super rare'), [null, 'rare', 'super rare', 'super rare']);
+    assert.deepEqual(glows('legendary'), [null, 'rare', 'super rare', 'legendary']);
+  });
+
+  test('a rarer badge keeps the child waiting a little longer, never over 4 seconds', () => {
+    const waits = RARITIES.map((r) => TIMES[r.id].bursting + TIMES[r.id].shadow);
+    for (let i = 1; i < waits.length; i++) assert.ok(waits[i] > waits[i - 1]);
+    assert.ok(waits.at(-1) <= 4000);
+  });
+});
+
+describe('What a card and a tile say', () => {
+  const lola = BADGES[0];
+  test('a found badge: its name, story, rarity and count', () => {
+    assert.deepEqual(cardText(lola, { count: 3 }), { rarity: 'Common', stars: 1, name: lola.name, story: lola.story, count: 'You have 3', spoken: `${lola.name}. ${lola.story}` });
+    assert.equal(cardText(lola, { count: 1, isNew: true }).count, 'New!');
+    assert.equal(cardText(lola, { count: 1 }).count, '');
+  });
+
+  test('a badge still to find keeps its name and story secret everywhere', () => {
+    for (const b of BADGES) {
+      const said = JSON.stringify([cardText(b, { secret: true }), tileText(b, 0, 4)]);
+      assert.ok(!said.includes(b.name) && !said.includes(b.story), b.id);
+      assert.ok(said.includes('???'));
+    }
+  });
+
+  test('a tile shows how many', () => {
+    assert.deepEqual(tileText(lola, 1, 1), { name: lola.name, count: '', label: `${lola.name}. You have 1.` });
+    assert.equal(tileText(lola, 12, 1).count, '×12');
+  });
+
+  test('the book says how far the next prize is', () => {
+    assert.equal(starsText(2), '2 of 5 stars for your next prize');
+    assert.equal(starsText(5), 'Your present is waiting in the quiz!');
+  });
+
+  test('the words go beside the picture only where it is short and wide', () => {
+    assert.equal(cardShape(860, 280), 'beside');
+    assert.equal(cardShape(328, 420), 'below');
+    assert.equal(cardShape(1200, 600), 'below');
+  });
+});
+
+test('all 12 badges fit a page of the book without scrolling', () => {
+  for (const [w, h] of [[328, 484], [380, 760], [608, 270], [883, 320], [1232, 600], [752, 1060], [952, 700], [438, 300]]) {
+    const g = bookGrid(w, h);
+    assert.ok(g.columns * g.rows >= 12);
+    assert.ok(g.columns * g.w + (g.columns - 1) * 10 <= w && g.rows * g.h + (g.rows - 1) * 10 <= h, `${w} × ${h}`);
+    assert.ok(g.w >= 64 && g.h >= 64 && g.picture >= 40, `${w} × ${h} ${JSON.stringify(g)}`);
+  }
 });

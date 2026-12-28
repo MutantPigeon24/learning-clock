@@ -19,6 +19,9 @@ import { clockFaceMarkup, facePoint, paintFace, ringFontSize, VIEWBOX } from './
 import { clockView } from './clock-view.js';
 import { startOffline } from './pwa.js';
 import { setUpQuiz } from './quiz-screen.js';
+import { addAnswer, openPrize, readPrizes, savePrizes } from './prizes.js';
+import { setUpPrize } from './prize-screen.js';
+import { setUpBook } from './badge-book.js';
 
 const CENTRE = VIEWBOX / 2;
 // Settings for features that aren't built yet stay out of the settings panel.
@@ -107,6 +110,7 @@ function placeOrb() {
     clock: box(document.querySelector('.clock-area')),
     cards: [...layout.querySelectorAll(':scope > .card')].map(box),
     corner: box(document.querySelector('.corner-top')),
+    button: box($('book-button')),
   });
   if (sceneName) setSceneValues(orbFor(sceneName));
 }
@@ -290,6 +294,12 @@ function showSpeech({ voice, speaking }) {
   if (state === 'none') speakButton.setAttribute('aria-disabled', 'true');
   else speakButton.removeAttribute('aria-disabled');
   quizScreen?.showVoice({ voice, speaking });
+  // Every other Hear it (the prize's and the book's) is off with no voice too.
+  for (const button of document.querySelectorAll('[data-hear]')) {
+    button.toggleAttribute('data-no-voice', voice === 'none');
+    if (voice === 'none') button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
+  }
 }
 
 /**
@@ -444,7 +454,49 @@ quizScreen = setUpQuiz({
     quizScene = null;
     render(); // the clock's own scene comes back
   },
+  prizes: {
+    stars: () => prizes.stars,
+    answer: (right) => keepPrizes(addAnswer(prizes, right)),
+    open: () => prizeScreen.open(),
+  },
 });
+
+// --- Prizes and the badge book ---------------------------------------------------
+
+let prizes = readPrizes(storage);
+let waiting = null; // the prize in the present, worked out but not yet opened
+
+function keepPrizes(next) {
+  prizes = next;
+  savePrizes(storage, prizes);
+}
+
+const prizeScreen = setUpPrize({
+  // The same badge stays in the present until it is opened.
+  getPrize: () => (waiting ??= openPrize(prizes)),
+  keepPrize() {
+    keepPrizes(waiting.state);
+    waiting = null;
+  },
+  reader,
+  getRate: () => SPEECH_RATE[settings.talkingSpeed],
+  onClose(how, badge) {
+    if (how === 'play') {
+      quizScreen.next();
+      return;
+    }
+    quizScreen.close();
+    if (how === 'book') book.open(badge.theme);
+  },
+});
+
+const book = setUpBook({
+  opener: $('book-button'),
+  getState: () => prizes,
+  reader,
+  getRate: () => SPEECH_RATE[settings.talkingSpeed],
+});
+showSpeech(reader.state());
 
 // --- Start -------------------------------------------------------------------
 

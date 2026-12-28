@@ -27,6 +27,11 @@
     <!-- The header row: room for the calendar button once it is built, and the
          grown-up lock (which joins the bottom row in the in-between layout). -->
     <div class="header"></div>
+    <!-- The badge book: a medal with a star. -->
+    <button type="button" class="book-button" id="book-button" aria-label="My badges" aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 14.6L6.4 21.5l5.6-2.8 5.6 2.8L16 14.6"/><circle cx="12" cy="9.2" r="6.9"/><path class="book-button-star" d="M12 5.3l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/></svg>
+      <span class="book-label">My badges</span>
+    </button>
     <button type="button" class="lock-button" id="lock-button" aria-label="Grown-up settings" aria-haspopup="dialog">
       <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
     </button>
@@ -169,8 +174,6 @@
       <h2 class="quiz-heading" id="quiz-title" tabindex="-1"></h2>
       <div class="quiz-choices" id="quiz-choices"></div>
       <div class="quiz-footer">
-        <!-- Kept for the won sticker once stickers are built. -->
-        <div class="quiz-sticker-spot" id="quiz-sticker-spot" aria-hidden="true"></div>
         <button type="button" class="quiz-done" id="quiz-done">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11.5l8-7 8 7"/><path d="M6.5 10v9.5h11V10"/></svg><span>Done</span>
         </button>
@@ -179,8 +182,62 @@
         </button>
       </div>
     </div>
+    <!-- Five stars win a prize. Placed by starSpot in src/layout.js. -->
+    <div class="quiz-stars" id="quiz-stars" role="img"></div>
     <div class="quiz-burst" aria-hidden="true"></div>
     <p class="quiz-too-small" id="quiz-too-small" tabindex="-1">Make the window bigger to play the quiz.</p>
+  </dialog>
+
+  <!-- Opening a prize (src/prize-screen.js): over the quiz, once there are
+       five stars. data-phase is wrapped, bursting, shadow or shown. -->
+  <dialog class="prize" id="prize" aria-labelledby="prize-title">
+    <p class="visually-hidden" id="prize-status" role="status"></p>
+    <button type="button" class="round-close" id="prize-close" aria-label="Close">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 class="prize-title" id="prize-title" tabindex="-1"></h2>
+    <div class="prize-stage" id="prize-stage">
+      <div class="prize-rays" aria-hidden="true"></div>
+      <div class="prize-glow" aria-hidden="true"></div>
+      <button type="button" class="present" id="present" aria-label="Open the present" aria-describedby="prize-hint">
+        <img class="present-box" src="badges/present-box.webp" alt="" draggable="false">
+        <span class="present-light" aria-hidden="true"></span>
+        <img class="present-lid" src="badges/present-lid.webp" alt="" draggable="false">
+      </button>
+      <div class="prize-flash" aria-hidden="true"></div>
+      <div class="prize-card" id="prize-card"></div>
+      <div class="prize-confetti" id="prize-confetti" aria-hidden="true"></div>
+    </div>
+    <div class="prize-foot">
+      <p class="prize-hint" id="prize-hint" aria-live="polite"></p>
+      <div class="prize-buttons">
+        <button type="button" class="prize-button" id="prize-hear-it" data-hear><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>Hear it</span></button>
+        <button type="button" class="prize-button" id="prize-book"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.2C10 4.6 7 4 3.5 4.2v14c3.5-.2 6.5.4 8.5 2 2-1.6 5-2.2 8.5-2v-14C17 4 14 4.6 12 6.2z"/><path d="M12 6.2v14"/></svg><span>My badges</span></button>
+        <button type="button" class="prize-button prize-main" id="prize-play"><span>Keep playing</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The badge book (src/badge-book.js): a page for each theme. -->
+  <dialog class="book" id="book" aria-labelledby="book-title">
+    <div class="book-head">
+      <h2 class="book-title" id="book-title" tabindex="-1">My badges</h2>
+      <p class="book-stars" id="book-stars"></p>
+    </div>
+    <button type="button" class="round-close" id="book-close" aria-label="Close my badges">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="book-tabs" id="book-tabs" role="tablist" aria-label="Badge themes"></div>
+    <div class="book-page" id="book-page" role="tabpanel"></div>
+  </dialog>
+
+  <!-- One badge from the book, shown big. -->
+  <dialog class="badge-look" id="badge-look">
+    <div class="badge-look-stage" id="badge-look-stage"></div>
+    <div class="badge-look-foot">
+      <button type="button" class="prize-button" id="badge-look-hear" data-hear><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>Hear it</span></button>
+      <button type="button" class="prize-button prize-main" id="badge-look-close"><span>Back</span></button>
+    </div>
   </dialog>
 </body>
 </html>

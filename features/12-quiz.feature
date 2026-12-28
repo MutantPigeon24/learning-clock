@@ -207,8 +207,9 @@ Feature: Quiz
       Then the colours and the minutes ring in a quiz follow them
       And the three choices still look different from each other
 
-  Rule: Room is kept for stickers
+  Rule: Right answers lead to prizes
 
-    Scenario: A place for a sticker reward later
-      Given a quiz has been answered
-      Then room is kept on the screen where a sticker can be shown later
+    Scenario: The stars so far
+      Given the quiz is open
+      Then the stars the child has show in clear room, away from the question and the answers
+      # What the stars win is in 13-badges.feature.

@@ -692,7 +692,7 @@ export function tooSmallForTheQuiz(W, H) {
  *     screens, on the right at full height ('side');
  *   heading: the instruction, then the result;
  *   choices: three, in a 'row' when they fit at full size, or a 'column';
- *   footer: Done, Another one and the hidden sticker spot, footerMinWidth
+ *   footer: Done and Another one, footerMinWidth
  *     wide or more (along the bottom of the screen when a side tray is
  *     too narrow for it);
  *   hearIt: a words question's Hear it button, beside or below its card
@@ -739,4 +739,67 @@ export function quizLayout(W, H, questionForm, answerForm) {
     if (fitted) return { shape: layoutFor(W, H).shape, close, ...fitted };
   }
   throw new QuizDoesNotFit(W, H, questionForm, answerForm);
+}
+
+// --- Where the five stars go (13-badges.feature) -------------------------------
+
+/** Stars are never smaller than this. */
+export const MIN_STAR = 18;
+const STAR_COUNT = 5;
+
+/** The strip of five stars at a star size: { w, h } lying down ('row') or standing ('column'). */
+export function starStrip(size, direction) {
+  const gap = Math.round(size * 0.16);
+  const pad = Math.round(size * 0.18);
+  const long = STAR_COUNT * size + (STAR_COUNT - 1) * gap + 2 * pad;
+  const short = size + 2 * pad;
+  return direction === 'row' ? { w: long, h: short } : { w: short, h: long };
+}
+
+/**
+ * The strip of stars on a finished quiz layout: { x, y, w, h, size,
+ * direction }, in the clear spot nearest the top left corner that holds the
+ * biggest stars. The layout itself never changes for it. The strip keeps
+ * clear of the question, Hear it, Close, the heading, the choices, their
+ * tags and the footer, before and after the answer. It isn't a button, so it
+ * may sit in the margins (EDGE from the screen's edge), and it has its own
+ * background, so it may lie across the tray's edge. A row is preferred: a
+ * column is used only where it lets the stars be a quarter bigger. Null if
+ * nothing is clear.
+ */
+export function starSpot(l, W, H, answerForm) {
+  const EDGE = 4;
+  const STEP = 3;
+  const z = screenSizes(W, H);
+  const clear = z.phone ? 3 : 8;
+  const taken = [l.question, l.hearIt, l.close, l.heading, l.footer, ...l.choices, ...tagPlaces(l, z, answerForm)].filter(Boolean);
+  const biggest = Math.round(Math.min(46, Math.max(26, 48 * z.S)));
+
+  const spotFor = (size, direction) => {
+    const { w, h } = starStrip(size, direction);
+    let best = null;
+    for (let y = EDGE; y + h <= H - EDGE; y += STEP) {
+      for (let x = EDGE; x + w <= W - EDGE; x += STEP) {
+        // Nearest the margins' top left corner, so it lines up with the rest where it can.
+        const far = Math.abs(x - z.px) + Math.abs(y - z.pad);
+        if (best && far >= best.far) continue;
+        const box = { x: x - clear, y: y - clear, w: w + 2 * clear, h: h + 2 * clear };
+        if (!taken.some((t) => meets(box, t))) best = { x, y, w, h, size, direction, far };
+      }
+    }
+    if (!best) return null;
+    const { far, ...spot } = best;
+    return spot;
+  };
+  const biggestSpot = (direction, from) => {
+    for (let size = from; size >= MIN_STAR; size -= size > 30 ? 2 : 1) {
+      const spot = spotFor(size, direction);
+      if (spot) return spot;
+    }
+    return null;
+  };
+  const row = biggestSpot('row', biggest);
+  if (row?.size === biggest) return row;
+  const column = biggestSpot('column', biggest);
+  return column && (!row || column.size >= row.size * 1.25) ? column : row;
 }
