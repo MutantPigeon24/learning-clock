@@ -7,9 +7,10 @@ Feature: Looks children can pick
   I want every look to teach the same things in the same way
   So that changing the look never changes what my child learns
 
-  # There are six looks, named by picture so any child can pick any of them:
-  # Sky, Blossom, Unicorn, Hero, Dino and Space. Each look is its own world,
-  # with its own background, characters, clock ring, cards and buttons.
+  # There are seven looks, named by picture so any child can pick any of them:
+  # Sky, Blossom, Unicorn, Hero, Dino, Space and Candyland. Each look is its
+  # own world, with its own background, characters, clock ring, cards and
+  # buttons, all cut from the same paper as the badges.
   # The time of day still decides which scene shows (see
   # 05-time-of-day-scene.feature); the look decides how that scene is painted
   # and how it changes from one scene to the next.
@@ -19,8 +20,8 @@ Feature: Looks children can pick
     Scenario: Opening the look picker
       Given the clock screen is showing
       When my child presses the look button
-      Then they see six big picture tiles: Sky, Blossom, Unicorn, Hero, Dino and Space
-      And each tile shows the look's own picture, so it can be chosen without reading
+      Then they see seven big picture tiles: Sky, Blossom, Unicorn, Hero, Dino, Space and Candyland
+      And each tile shows the look's main character, so it can be chosen without reading
       And the look that is in use is marked
 
     Scenario: Picking a look
@@ -50,13 +51,31 @@ Feature: Looks children can pick
       And the cards, buttons and small labels are styled to match <look>
 
       Examples:
-        | look    | world                                                                     | ring                     |
-        | Sky     | a sea of clouds with hot-air balloons, a kite, a paper plane and birds     | a cloud                  |
-        | Blossom | a meadow with cherry trees, tulips, falling petals and butterflies         | a flower with 12 petals  |
-        | Unicorn | candy-coloured hills with a castle, a unicorn, a rainbow and sparkles      | a rainbow                |
-        | Hero    | a comic-book city with a hero on a rooftop and ZAP! and POW! bursts        | a comic starburst        |
-        | Dino    | a valley with a volcano, a long-neck dinosaur, pterosaurs, palms and ferns | a dinosaur's back plates |
-        | Space   | a moon base with a rocket, an astronaut, planets and a UFO                 | an orbit with a planet   |
+        | look      | world                                                                         | ring                     |
+        | Sky       | a sea of clouds with a bluebird pilot, a sleepy cloud and a bear in a balloon | a cloud                  |
+        | Blossom   | a meadow with a blossom branch, a bunny, tulips with a ladybird and a bee     | a flower with 12 petals  |
+        | Unicorn   | candy-coloured hills with a unicorn, a rainbow castle and a wishing star      | a rainbow                |
+        | Hero      | a paper city with a super cat, a robot and a POW! burst                       | a comic starburst        |
+        | Dino      | a valley with a volcano, a baby T-rex, a hatching egg and a pterosaur         | a dinosaur's back plates |
+        | Space     | a moon base with an astronaut bear, a rocket, an alien in a UFO and a planet  | an orbit with a moon     |
+        | Candyland | ice-cream mountains with a baker mouse, a biscuit house and an ice lolly      | a candy cane             |
+
+    Scenario Outline: Seeing the characters on any screen
+      Given the look is <look>
+      When my child uses the app on a tablet, a phone or in a window, held either way
+      Then the look's main character is in full view
+      And no character covers a clock, a card or a button
+      And the characters stand or fly in the open spots of the quiz too
+
+      Examples:
+        | look      |
+        | Sky       |
+        | Blossom   |
+        | Unicorn   |
+        | Hero      |
+        | Dino      |
+        | Space     |
+        | Candyland |
 
   Rule: The time picks the scene, and the look paints it
 
@@ -72,19 +91,21 @@ Feature: Looks children can pick
       And <what is special>
 
       Examples:
-        | look    | time  | scene   | what is special                                                         |
-        | Sky     | 06:00 | sunrise | the sea of clouds turns peach and the balloons catch the early light    |
-        | Sky     | 21:00 | night   | the clouds turn silver-blue and the balloons and birds have gone        |
-        | Blossom | 10:00 | day     | butterflies fly over the tulips and petals drift down                   |
-        | Blossom | 21:00 | night   | the meadow is dark and fireflies glow                                   |
-        | Unicorn | 15:00 | day     | a rainbow arches behind the castle                                      |
-        | Unicorn | 21:00 | night   | the rainbow has gone and the castle windows glow                        |
-        | Hero    | 10:00 | day     | the sky is bright comic blue with halftone dots                         |
-        | Hero    | 21:00 | night   | the city windows are lit and a searchlight shines a star into the sky   |
-        | Dino    | 10:00 | day     | the volcano smokes and pterosaurs fly overhead                          |
-        | Dino    | 21:00 | night   | the smoke and pterosaurs have gone and the volcano's lava glows         |
-        | Space   | 10:00 | day     | the sky is a deep blue with planets, and the sun is high                |
-        | Space   | 21:00 | night   | the sky is black and full of stars, and a shooting star crosses it      |
+        | look      | time  | scene   | what is special                                                           |
+        | Sky       | 06:00 | sunrise | the sky turns peach over the sea of clouds and an orange sun peeks up     |
+        | Sky       | 21:00 | night   | the clouds turn deep blue and the bird, the cloud and the bear are asleep |
+        | Blossom   | 10:00 | day     | a bee flies over the meadow                                               |
+        | Blossom   | 21:00 | night   | the bee has gone, the bunny is asleep and fireflies glow                  |
+        | Unicorn   | 15:00 | day     | a rainbow arches behind the castle                                        |
+        | Unicorn   | 21:00 | night   | the rainbow has gone, the castle windows glow and the unicorn is asleep   |
+        | Hero      | 10:00 | day     | the sky is bright comic blue                                              |
+        | Hero      | 21:00 | night   | the city windows are lit and a star signal shines in the sky              |
+        | Dino      | 10:00 | day     | the volcano smokes and a pterosaur flies                                  |
+        | Dino      | 21:00 | night   | the smoke and pterosaur have gone and the volcano's lava glows            |
+        | Space     | 10:00 | day     | the sky is a deep blue with a planet, and the sun is high                 |
+        | Space     | 21:00 | night   | the sky is black and full of stars, and a shooting star crosses it        |
+        | Candyland | 10:00 | day     | the sky is minty blue with pink candyfloss clouds and a sweet that flies  |
+        | Candyland | 21:00 | night   | the sky is chocolate brown, and a string of sweets lights up              |
 
     Scenario Outline: Every look keeps the same reading of the day
       Given the look is <look>
@@ -94,13 +115,14 @@ Feature: Looks children can pick
       Then the sky is dark and the moon and stars are out
 
       Examples:
-        | look    |
-        | Sky     |
-        | Blossom |
-        | Unicorn |
-        | Hero    |
-        | Dino    |
-        | Space   |
+        | look      |
+        | Sky       |
+        | Blossom   |
+        | Unicorn   |
+        | Hero      |
+        | Dino      |
+        | Space     |
+        | Candyland |
 
   Rule: Each look changes between scenes in its own way
 
@@ -113,18 +135,20 @@ Feature: Looks children can pick
       And the change takes about 2 seconds, with nothing flashing or bouncing
 
       Examples:
-        | look    | change                                                          |
-        | Sky     | the balloons drift down out of sight and the clouds turn silver |
-        | Blossom | the fireflies come out one by one                               |
-        | Unicorn | the rainbow fades and the castle windows light up one by one    |
-        | Hero    | the city windows light up one by one and the searchlight turns on |
-        | Dino    | the smoke fades and the lava starts to glow                     |
-        | Space   | the stars appear one by one and the rocket's window lights up   |
+        | look      | change                                                             |
+        | Sky       | the characters fall asleep and the stars appear one by one         |
+        | Blossom   | the bee goes home and the fireflies come out one by one            |
+        | Unicorn   | the rainbow fades, the castle windows light up and everyone sleeps |
+        | Hero      | the city windows light up one by one and the star signal turns on  |
+        | Dino      | the smoke fades and the lava starts to glow                        |
+        | Space     | the stars appear one by one and the moon base lights up            |
+        | Candyland | the sweets on the string light up one by one                       |
 
     Scenario: Moving into the morning
       Given the background is showing the night scene in any look
       When the time reaches 05:00
       Then the night lights go out
+      And the characters wake up
       And the things that only come out by day come back
       And the change is gentle, with nothing flashing or bouncing
 
@@ -142,18 +166,19 @@ Feature: Looks children can pick
     Scenario Outline: Keeping every look readable
       Given the look is <look>
       When my child looks at the clocks and the words
-      Then all the text sits on solid cards, never straight on the pictures
+      Then all the text sits on solid paper cards, never straight on the pictures
       And the clock face stays plain, with the pictures only round its edge
       And all text is at least 4.5 : 1 against its card
 
       Examples:
-        | look    |
-        | Sky     |
-        | Blossom |
-        | Unicorn |
-        | Hero    |
-        | Dino    |
-        | Space   |
+        | look      |
+        | Sky       |
+        | Blossom   |
+        | Unicorn   |
+        | Hero      |
+        | Dino      |
+        | Space     |
+        | Candyland |
 
   Rule: Button colours never look like the hour or minute colours
 
@@ -168,13 +193,14 @@ Feature: Looks children can pick
       Then they cannot pick <hidden>
 
       Examples:
-        | look    | hidden                               |
-        | Sky     | red and blue                         |
-        | Blossom | red and blue, pink and teal          |
-        | Unicorn | orange and purple, purple and orange |
-        | Hero    | nothing                              |
-        | Dino    | nothing                              |
-        | Space   | nothing                              |
+        | look      | hidden                               |
+        | Sky       | red and blue                         |
+        | Blossom   | red and blue, pink and teal          |
+        | Unicorn   | orange and purple, purple and orange |
+        | Hero      | nothing                              |
+        | Dino      | nothing                              |
+        | Space     | nothing                              |
+        | Candyland | pink and teal                        |
 
     Scenario: Changing to a look that clashes with the picked colours
       Given my child picked the red and blue colours

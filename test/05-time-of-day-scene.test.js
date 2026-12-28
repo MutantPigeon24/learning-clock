@@ -5,7 +5,11 @@ import { partOfDay, partOfDayPhrase, scene } from '../src/time.js';
 import { clockView } from '../src/clock-view.js';
 import { realClock } from '../src/set-clock.js';
 import { LOOK_IDS } from '../src/colours.js';
-import { ORB_MIN, SCENE_NAMES, orbSpot, orbValues, sceneHoles, sceneMarkup, sceneTiming, sceneValues, skyBand } from '../src/scene-art.js';
+import { ORB_MIN, SCENE_NAMES, landFit, orbSpot, quizSky, sceneMarkup, sceneTiming, sceneValues, skyBand } from '../src/scene-art.js';
+import { CAST } from '../src/look-art.js';
+import { FIGURE_MIN, placeCast } from '../src/cast-spots.js';
+import { PICTURES } from '../src/look-pictures.js';
+import { readFileSync } from 'node:fs';
 
 // Turns the picture description in the feature file into a scene name.
 function sceneName(description) {
@@ -71,19 +75,34 @@ test('moving from one scene to the next fades slowly, with nothing jumping', () 
   const { dur, stag } = sceneTiming();
   assert.ok(seconds(dur) >= 1.5 && seconds(dur) <= 3, `takes ${dur}`);
   assert.equal(stag, 1, 'night lights come one by one');
-  // Every change is a CSS transition of a value in the markup; nothing is swapped in.
-  const markup = sceneMarkup('test', sceneHoles, ['sky']);
-  assert.ok(!markup.includes('@keyframes') && !markup.includes('animation'));
-  assert.match(markup, /transition:var\(--sc-dur\)/);
+  // Every change is a CSS transition of a variable; nothing is swapped in.
+  assert.ok(!SCENE_CSS.includes('@keyframes') && !SCENE_CSS.includes('animation'));
+  assert.match(SCENE_CSS, /transition: opacity var\(--sc-dur, 0s\)/);
 });
 
+// The styles of the scene and the characters.
+const CSS = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+const SCENE_CSS = CSS.slice(CSS.indexOf("/* --- The scene and the look's pictures"), CSS.indexOf('/* --- The read-aloud button'));
+
 test('every value the scene needs is set for every look and scene', () => {
-  const markup = sceneMarkup('test', sceneHoles);
-  const holes = new Set([...markup.matchAll(/var\(--sc-(\w+)\)/g)].map((m) => m[1]));
+  const placed = ['ox', 'oy', 'os', 'land-x', 'land-w', 'unit']; // measured from the layout (placePictures in app.js)
+  const used = new Set([...SCENE_CSS.matchAll(/var\(--sc-([\w-]+)/g)].map((m) => m[1]));
+  assert.ok(used.size > 15);
   for (const look of LOOK_IDS) {
+    assert.ok(sceneMarkup(look).includes(`ground-${look}`));
     for (const name of SCENE_NAMES) {
       const values = { ...sceneValues(look, name), ...sceneTiming() };
-      for (const hole of holes) assert.ok(values[hole] !== undefined, `${look} ${name} has no ${hole}`);
+      for (const key of used) assert.ok(placed.includes(key) || values[key] !== undefined, `${look} ${name} has no ${key}`);
+      for (const key of Object.keys(values)) assert.ok(used.has(key), `nothing uses ${key}`);
+    }
+  }
+});
+
+test('the land fills the width of every screen and stands on the bottom', () => {
+  for (const [w, h] of [[1280, 800], [800, 1280], [412, 915], [915, 412], [1000, 900], [470, 470], [1920, 1080], [2560, 1080]]) {
+    for (const look of LOOK_IDS) {
+      const { scale, left } = landFit(look, w, h);
+      assert.ok(left <= 0 && left + 1280 * scale >= w - 1, `${look} leaves a gap at ${w} × ${h}`);
     }
   }
 });
@@ -127,12 +146,6 @@ for (const [name, s] of Object.entries(SCREENS)) {
       assert.ok(!overlaps(r, parts.corner), `${n} is behind the corner picture`);
       // It never sits on the clock face.
       assert.ok(!overlaps({ ...r, bottom: band.bottom }, parts.clock) || band.bottom <= parts.clock.top, `${n} is on the clock`);
-      // The scene's values put it back at the same place on the screen.
-      const v = orbValues(o, width, height);
-      const scale = Math.max(width, height) / 1000;
-      assert.ok(Math.abs(v.ox * scale + (width - 1000 * scale) / 2 - o.x) < 1);
-      assert.ok(Math.abs(v.oy * scale + height - 1000 * scale - o.y) < 1);
-      assert.ok(Math.abs(62 * v.os * scale * 2 - o.size) < 1);
     }
     // High by day and at night: (nearly) all of it shows above the cards.
     assert.ok(shownAbove(spot.day, band.bottom) >= 0.7, 'the sun is hidden by day');
@@ -152,4 +165,62 @@ test('the sun starts after the badge book button, where that leaves room', () =>
   assert.equal(skyBand({ ...phone, button: rect([24, 16, 174, 68]) }).left, 178);
   assert.equal(skyBand({ ...phone, button: rect([24, 16, 260, 68]) }).left, 24, 'no room beside it');
   assert.equal(skyBand({ ...phone, button: rect([300, 850, 352, 902]) }).left, 24, 'a button at the bottom of the screen');
+});
+
+// --- The characters (src/cast-spots.js) ---
+
+const inside = (r, [w, h]) => r.left >= -1 && r.top >= -1 && r.right <= w + 1 && r.bottom <= h + 1;
+/** Where a placed character is drawn, awake. */
+const figureRect = ({ name }, { left, top, scale }) => ({ left, top, right: left + PICTURES[name].box[0] * scale, bottom: top + PICTURES[name].box[1] * scale });
+
+/** A clock screen's boxes for placeCast: the clock on top of its AM/PM switch, and the cards. */
+function room({ size: [width, height], clock, cards }) {
+  const [left, top, right] = clock;
+  const r = (right - left) / 2;
+  const boxes = [...cards.map(rect), { left: left + r * 0.5, right: right - r * 0.5, top: clock[3] - 64, bottom: clock[3] }];
+  return { width, height, boxes, circles: [{ x: left + r, y: top + r, r: r * 1.1 }], floors: cards.map(rect) };
+}
+
+for (const [name, s] of Object.entries(SCREENS)) {
+  test(`the characters are in the open spots, with the main one in full view: ${name}`, () => {
+    const space = room(s);
+    for (const look of LOOK_IDS) {
+      const places = placeCast(CAST[look], space);
+      assert.equal(places.length, CAST[look].length);
+      assert.ok(places[0], `${look}'s main character is out`);
+      const rects = places.map((p, i) => p && figureRect(CAST[look][i], p));
+      rects.forEach((r, i) => {
+        if (!r) return;
+        const who = CAST[look][i];
+        assert.ok(inside(r, s.size), `${who.name} is off the screen`);
+        assert.ok(Math.max(r.right - r.left, r.bottom - r.top) >= FIGURE_MIN - 1, `${who.name} is too small`);
+        const feet = { ...r, bottom: r.bottom - 3 }; // the feet may touch the card they stand on
+        for (const box of space.boxes) assert.ok(!overlaps(feet, box), `${who.name} covers something`);
+        for (const other of rects.slice(0, i)) assert.ok(!other || !overlaps(r, other), `${who.name} is on somebody`);
+        const { x, y, r: radius } = space.circles[0];
+        assert.ok(Math.hypot((r.left + r.right) / 2 - x, (r.top + r.bottom) / 2 - y) > radius, `${who.name} is on the clock`);
+        if (who.stands) {
+          const floors = [s.size[1], ...space.floors.map((f) => f.top + 2)];
+          assert.ok(floors.some((y) => Math.abs(y - r.bottom) < 1), `${who.name} stands on nothing`);
+        }
+      });
+    }
+  });
+}
+
+test('a character with no room stays out rather than cover anything', () => {
+  const full = { width: 400, height: 400, boxes: [{ left: 0, top: 0, right: 400, bottom: 400 }] };
+  assert.deepEqual(placeCast(CAST.sky, full), CAST.sky.map(() => null));
+});
+
+test('in the quiz the sun goes above the question or beside it, whichever has more room', () => {
+  const box = (left, top, right, bottom) => ({ left, top, right, bottom });
+  const close = box(1184, 32, 1248, 96);
+  const stars = box(30, 30, 306, 94);
+  const beside = quizSky({ question: box(360, 32, 920, 186), stars, close, tray: box(0, 210, 1280, 800), short: 800 });
+  assert.ok(beside.left > 920 && beside.right < close.left && beside.bottom === 210);
+  const above = quizSky({ question: box(120, 324, 680, 480), stars, close: box(704, 32, 768, 96), tray: box(0, 794, 800, 1280), short: 800 });
+  assert.ok(above.left > stars.right && above.right < 704 && above.bottom === 324);
+  const hear = quizSky({ question: box(360, 32, 920, 186), beside: 1000, stars, close, tray: box(0, 210, 1280, 800), short: 800 });
+  assert.ok(hear.left > 1000, 'clear of the Hear it button');
 });

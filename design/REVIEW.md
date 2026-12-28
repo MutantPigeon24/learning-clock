@@ -2,6 +2,8 @@
 
 A critical review of the six concepts and six looks before building starts. Changes marked **Done** are in the generator and on the canvas. The rest are recommendations to settle when a concept is chosen.
 
+**Later (28 Dec 2026):** the app's looks were redrawn in cut paper, in [`looks/`](looks/), and Candyland was added. What this review says about the looks' pictures is about the first ones, which the design canvas still shows.
+
 ## 1. Theme depth: how far each look leans into its theme
 
 Scored out of 10: colour palette (2), pictures and characters (3), background and landscape (2), styled parts such as cards, buttons and the clock ring (2), lettering (1).

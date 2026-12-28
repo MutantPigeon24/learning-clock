@@ -1,7 +1,8 @@
 // Shared pieces for the Learning Clock concept artboards.
 import { MOTIFS, PAINT, LIGHT, SKY, ORB, ringDress, scene, badge } from './theme-art.mjs';
-import { LOOKS, LOOK_IDS, PAIRS, hiddenPairs } from '../../src/colours.js';
-import { LOOK_STYLES } from '../../src/look-art.js';
+import { PAIRS, hiddenPairs } from '../../src/colours.js';
+import { LOOKS, LOOK_IDS } from './first-art/looks.mjs';
+import { LOOK_STYLES } from './first-art/look-art.mjs';
 
 export { PAIRS };
 

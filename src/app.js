@@ -5,8 +5,9 @@
 // this file only connects them to the page.
 
 import { LOOKS } from './colours.js';
-import { cornerArt, LOOK_STYLES, lookStyleSheet, MOTIF_SPOTS, MOTIFS, ringArt } from './look-art.js';
-import { cornerDayStyle, orbSpot, orbValues, sceneHoles, sceneMarkup, sceneTiming, sceneValues, skyBand } from './scene-art.js';
+import { CAST, castMarkup, lookStyleSheet, ringArt } from './look-art.js';
+import { bestPart, landFit, orbSpot, SCENE_NAMES, sceneMarkup, sceneTiming, sceneValues, skyBand } from './scene-art.js';
+import { placeCast } from './cast-spots.js';
 import { readLookChoice, saveLookChoice } from './look-choice.js';
 import { setUpLookPicker } from './look-picker.js';
 import { clockHubLayout } from './layout.js';
@@ -42,6 +43,7 @@ const hands = { hour: face.querySelector('[data-hand="hour"]'), minute: face.que
 
 let state = realClock();
 let quizScene = null; // the quiz's scene while the quiz is open
+let quizRoom = null; // and what its pictures keep clear of (placePictures)
 let drag = null; // { hand, pointerId } while a hand is held
 let choice = readLookChoice(storage); // { look, pair } the child picked
 
@@ -54,19 +56,6 @@ const CSS_COLOURS = {
   soft: 'soft', softInk: 'soft-ink', face: 'face', rim: 'rim', tick: 'tick',
 };
 
-const RING_ART = ringArt(CENTRE, 'var(--soft)');
-// Things in the corners seen only by day fade with the scene (Sky's balloon lands for the night).
-const CORNER_ART = cornerArt(cornerDayStyle(sceneHoles));
-
-// The look's two corner pictures and its motifs, sized by CSS variables.
-function decorMarkup(lookId) {
-  const corners = CORNER_ART[lookId];
-  const motifs = MOTIF_SPOTS.map(
-    ([left, top, size, turn]) => `<svg class="motif" viewBox="0 0 24 24" style="left:${left}%;top:${top}%;--motif:${size}px;transform:rotate(${turn}deg)"><path d="${MOTIFS[lookId]}" fill="${LOOK_STYLES[lookId].deco}"/></svg>`,
-  );
-  return `<svg class="corner corner-top" viewBox="0 0 200 200">${corners.tr}</svg><svg class="corner corner-bottom" viewBox="0 0 200 200">${corners.bl}</svg>${motifs.join('')}`;
-}
-
 /** Dresses the whole screen in a look: colours, cards, ring shape and pictures. */
 function applyLook(lookId) {
   const look = LOOKS[lookId];
@@ -76,11 +65,12 @@ function applyLook(lookId) {
     root.style.setProperty(`--${name}`, look[key]);
   }
   document.querySelector('meta[name="theme-color"]').content = look.accent;
-  parts['ring-dress'].innerHTML = RING_ART[lookId];
+  parts['ring-dress'].innerHTML = ringArt(CENTRE, lookId);
   shownScene = null; // the new look's scene is drawn straight away, not faded in
   applyScene(quizScene ?? clockView(state, new Date(), options()).scene);
-  sceneLayer.innerHTML = sceneMarkup('app', sceneHoles, [lookId]);
-  $('decor').innerHTML = decorMarkup(lookId);
+  sceneLayer.innerHTML = sceneMarkup(lookId);
+  $('decor').innerHTML = castMarkup(lookId);
+  if (openSky) placePictures(); // once the layout has been measured
 }
 
 // --- The time-of-day scene ----------------------------------------------------
@@ -90,12 +80,13 @@ let shownScene = null; // "<look> <scene>" on screen now
 let sceneName = null; // the scene on screen now
 let openSky = null; // the open sky above the cards, measured with the layout
 
+const shortSide = () => Math.min(sceneLayer.clientWidth, sceneLayer.clientHeight);
+
 /** Where the sun or moon goes for this scene: in the open sky above the cards. */
 function orbFor(name) {
-  if (!openSky) return {}; // not measured yet: the scene's own spot
-  const width = sceneLayer.clientWidth;
-  const height = sceneLayer.clientHeight;
-  return orbValues(orbSpot(openSky, name, Math.min(width, height)), width, height);
+  if (!openSky) return {}; // not measured yet
+  const { x, y, size } = orbSpot(openSky, name, shortSide());
+  return { ox: `${x}px`, oy: `${y}px`, os: size / 200 }; // the sun's picture is 200 px at scale 1
 }
 
 function setSceneValues(values) {
@@ -103,16 +94,61 @@ function setSceneValues(values) {
   for (const [hole, value] of Object.entries(values)) root.setProperty(`--sc-${hole}`, String(value));
 }
 
-/** Finds the open sky again after the layout changes, and moves the sun or moon there. */
-function placeOrb() {
+// How far the ring's shape reaches past the clock's own edge.
+const RING_REACH = 1.1;
+
+/** What the pictures keep clear of on the clock screen, measured, and its open sky. */
+function clockScreenRoom() {
   const box = (el) => el.getBoundingClientRect();
-  openSky = skyBand({
-    clock: box(document.querySelector('.clock-area')),
-    cards: [...layout.querySelectorAll(':scope > .card')].map(box),
-    corner: box(document.querySelector('.corner-top')),
-    button: box($('book-button')),
-  });
+  const cards = [...layout.querySelectorAll(':scope > .card')].map(box);
+  const [book, lock, ampm, tools] = [$('book-button'), $('lock-button'), $('ampm'), layout.querySelector('.tools')].map(box);
+  const clock = box($('clock'));
+  // Room at the right of the sky for a character, beside the lock where that is up there.
+  const edge = lock.top < Math.min(...cards.map((c) => c.top)) ? lock.left : sceneLayer.clientWidth;
+  return {
+    boxes: [...cards, book, lock, ampm, tools],
+    circles: [{ x: (clock.left + clock.right) / 2, y: (clock.top + clock.bottom) / 2, r: (clock.width / 2) * RING_REACH }],
+    floors: [...cards, tools],
+    sky: skyBand({ clock: box(document.querySelector('.clock-area')), cards, corner: { left: edge - shortSide() * 0.2 }, button: book }),
+  };
+}
+
+/**
+ * Places the land, the sun or moon and the characters for the layout as it
+ * is now: the clock screen's, or the quiz's while that is open.
+ */
+function placePictures() {
+  const width = sceneLayer.clientWidth;
+  const height = sceneLayer.clientHeight;
+  const { boxes, circles, floors, sky } = quizRoom ?? clockScreenRoom();
+  openSky = sky;
   if (sceneName) setSceneValues(orbFor(sceneName));
+  // The sun and moon move about in the open sky, so all their places are kept clear.
+  const spots = SCENE_NAMES.map((name) => orbSpot(sky, name, shortSide()));
+  const orbs = {
+    left: Math.min(...spots.map((s) => s.x - s.size / 2)), right: Math.max(...spots.map((s) => s.x + s.size / 2)),
+    top: 0, bottom: Math.max(...spots.map((s) => s.y)),
+  };
+  // So is the volcano's top or the blossom branch, where the clock and cards leave it in sight.
+  const best = bestPart(choice.look, width, height);
+  const middle = best && { x: (best.left + best.right) / 2, y: (best.top + best.bottom) / 2 };
+  const hidden = !best
+    || boxes.some((b) => middle.x > b.left && middle.x < b.right && middle.y > b.top && middle.y < b.bottom)
+    || circles.some((c) => Math.hypot(middle.x - c.x, middle.y - c.y) < c.r);
+
+  const land = landFit(choice.look, width, height);
+  setSceneValues({ 'land-w': `${Math.ceil(1280 * land.scale)}px`, 'land-x': `${land.left}px`, unit: `${shortSide() / 800}px` });
+
+  const cast = CAST[choice.look];
+  const places = placeCast(cast, { width, height, boxes: [...boxes, orbs, ...(hidden ? [] : [best])], circles, floors });
+  [...$('decor').children].forEach((figure, i) => {
+    const spot = places[i];
+    figure.toggleAttribute('data-out', !spot);
+    if (!spot) return;
+    figure.style.setProperty('--x', `${Math.round(spot.left)}px`);
+    figure.style.setProperty('--y', `${Math.round(spot.top)}px`);
+    figure.style.setProperty('--k', String(Math.round(spot.scale * 1000) / 1000));
+  });
 }
 
 /**
@@ -146,11 +182,7 @@ function applyLayout() {
     layout.style.setProperty(`--${name}`, `${sizes[key]}px`);
   }
   layout.style.setProperty('--s', String(sizes.S));
-  // The corner pictures and motifs are sized from the whole screen.
-  const short = Math.min(screen.clientWidth, screen.clientHeight);
-  document.documentElement.style.setProperty('--corner', `${Math.round(short * (sizes.phone ? 0.26 : 0.22))}px`);
-  document.documentElement.style.setProperty('--motif-scale', String(Math.max(0.6, sizes.S)));
-  placeOrb();
+  placePictures();
   fitSpeakLabel();
 }
 
@@ -409,6 +441,10 @@ document.addEventListener('visibilitychange', () => {
 // Turning the tablet, resizing a window or a change in the safe area.
 new ResizeObserver(applyLayout).observe(screen);
 new ResizeObserver(fitRingNumbers).observe(face);
+// The sentence wraps differently as the time changes and once its font has
+// loaded, which moves the cards the characters stand on.
+const cardWatch = new ResizeObserver(() => placePictures());
+for (const el of [layout.querySelector('.words'), $('clock')]) cardWatch.observe(el);
 
 // --- The look picker ---------------------------------------------------------
 
@@ -452,9 +488,15 @@ quizScreen = setUpQuiz({
     quizScene = name;
     applyScene(name);
   },
+  onPlace(room) {
+    quizRoom = room;
+    placePictures();
+  },
   onClose() {
     quizScene = null;
+    quizRoom = null;
     render(); // the clock's own scene comes back
+    placePictures();
   },
   prizes: {
     stars: () => prizes.stars,

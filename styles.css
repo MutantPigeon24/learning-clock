@@ -208,8 +208,16 @@ button {
   box-shadow: 0 calc(4px + 4px * var(--s)) 0 rgba(0, 0, 0, 0.14);
 }
 
-/* Each look's own card style is added by src/app.js from
-   lookStyleSheet() in src/look-art.js. */
+/* On the clock screen a card is a sheet of paper on a coloured sheet: a
+   picture for each look (lookStyleSheet in src/look-art.js), stretched from
+   its middle. The plain fill under it stays inside the paper's round corners,
+   so the words are on a solid card even if the picture is missing. */
+.layout > .card {
+  border-color: transparent;
+  border-image: none 90 fill / calc(var(--r) * 2.1) / calc(var(--r) * 0.24) stretch;
+  background: linear-gradient(var(--card), var(--card)) center / calc(100% - 1.5 * var(--r)) calc(100% - 1.5 * var(--r)) no-repeat;
+  box-shadow: none;
+}
 
 .digital {
   display: flex;
@@ -447,29 +455,115 @@ button:focus-visible,
 /* --- The scene and the look's pictures -------------------------------------- */
 
 /* The time-of-day scene (src/scene-art.js). Its values are CSS variables
-   (--sc-*) set by src/app.js, and each change is a transition. */
-.scene {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
+   (--sc-*) set by src/app.js, and each change is a transition: --sc-dur for
+   most things, and one by one (--late, --sc-stag) for stars and lights. */
+.scene,
 .decor {
   position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.corner {
+.scene > *,
+.land > * {
   position: absolute;
-  width: var(--corner);
-  height: var(--corner);
-  overflow: visible;
-  /* The corner pictures darken with the scene, like the landscape. */
-  filter: brightness(var(--sc-lumP, 1));
+}
+.scene svg,
+.scene img {
+  display: block;
+}
+.sky,
+.bands,
+.stars {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky stop { transition: stop-color var(--sc-dur, 0s); }
+.sky-top { stop-color: var(--sc-top); }
+.sky-bottom { stop-color: var(--sc-bot); }
+.bands { opacity: var(--sc-bands, 1); transition: opacity var(--sc-dur, 0s); }
+.late {
+  opacity: 0;
+  transition: opacity 0.9s ease calc(var(--sc-stag, 0) * var(--late) * 1s);
+}
+.stars .late { opacity: var(--sc-stars, 0); }
+.lights .late { opacity: var(--sc-glow, 0); }
+.cloud {
+  width: calc(var(--w) * var(--sc-unit, 1px));
+  translate: -50% -50%;
+  opacity: var(--sc-cloud, 1);
+  transition: opacity var(--sc-dur, 0s);
+}
+.orb {
+  left: -100px;
+  top: -100px;
+  width: 200px;
+  height: 200px;
+  transform: translate(var(--sc-ox, -999px), var(--sc-oy, 0)) scale(var(--sc-os, 1));
+  transition: transform var(--sc-dur, 0s);
+}
+.orb img {
+  position: absolute;
+  width: 100%;
+  opacity: 0;
+  transition: opacity var(--sc-dur, 0s);
+}
+.orb .sun { opacity: var(--sc-sun, 0); }
+.orb .sun-low { opacity: var(--sc-low, 0); }
+.orb .moon { opacity: var(--sc-moon, 0); }
+.land {
+  left: var(--sc-land-x, 0);
+  bottom: 0;
+  width: var(--sc-land-w, 100%);
+  aspect-ratio: 1280 / 800;
+}
+.land > * {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ground {
+  filter: brightness(var(--sc-lum, 1)) saturate(var(--sc-sat, 1));
   transition: filter var(--sc-dur, 0s);
 }
+.day-art { opacity: var(--sc-dayO, 1); transition: opacity var(--sc-dur, 0s); }
+.night-art { opacity: var(--sc-glow, 0); transition: opacity var(--sc-dur, 0s); }
+/* Blossom's branch: a 1280 x 800 picture that hangs from the top right corner. */
+.corner {
+  right: 0;
+  top: 0;
+  width: calc(1280 * var(--sc-unit, 1px));
+  filter: brightness(var(--sc-lum, 1)) saturate(var(--sc-sat, 1));
+  transition: filter var(--sc-dur, 0s);
+}
+
+/* A character (castMarkup in src/look-art.js), placed by src/cast-spots.js:
+   its top left corner at --x --y, and --k pixels for each unit of its drawing. */
+.figure {
+  position: absolute;
+  left: calc(var(--x, 0px) + var(--ax) * var(--k, 0) * 1px);
+  top: calc(var(--y, 0px) + var(--ay) * var(--k, 0) * 1px);
+  width: calc(var(--aw) * var(--k, 0) * 1px);
+  height: calc(var(--ah) * var(--k, 0) * 1px);
+  isolation: isolate;
+  filter: brightness(var(--sc-lumP, 1));
+  transition: opacity var(--sc-dur, 0s), filter var(--sc-dur, 0s);
+}
+.figure[data-out] { display: none; }
+.figure[data-when='day'] { opacity: var(--sc-dayO, 1); }
+.figure[data-when='night'] { opacity: var(--sc-nightO, 0); }
+.figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Two pictures fading into each other never let the sky show through. */
+  mix-blend-mode: plus-lighter;
+  transition: opacity var(--sc-dur, 0s);
+}
+.figure .awake { opacity: calc(1 - var(--sc-sleep, 0)); }
+.figure .asleep { opacity: var(--sc-sleep, 0); }
 
 /* Less motion: the new scene appears straight away. */
 @media (prefers-reduced-motion: reduce) {
@@ -477,20 +571,6 @@ button:focus-visible,
   .decor * {
     transition: none !important;
   }
-}
-.corner-top {
-  right: calc(var(--corner) * 0.02);
-  top: calc(var(--corner) * 0.02);
-}
-.corner-bottom {
-  left: 0;
-  bottom: 0;
-}
-.motif {
-  position: absolute;
-  width: calc(var(--motif) * var(--motif-scale));
-  height: calc(var(--motif) * var(--motif-scale));
-  opacity: 0.9;
 }
 
 /* --- The read-aloud button ----------------------------------------------------
@@ -708,10 +788,12 @@ button:focus-visible,
 /* Look tiles: each in its own look's colours, the one in use outlined. */
 .look-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Four in a row, each two half columns wide, so the last three sit in the middle. */
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 16px;
 }
 .look-tile {
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -723,16 +805,18 @@ button:focus-visible,
   color: var(--tile-ink);
   cursor: pointer;
 }
+.look-tile:nth-child(5) { grid-column: 2 / span 2; }
 .look-tile[aria-pressed='true'] {
   border-color: var(--tile-edge);
 }
 .look-badge {
   width: 104px;
   height: 104px;
-  overflow: visible;
+  object-fit: contain;
+  pointer-events: none;
 }
 .look-name {
-  font-size: 24px;
+  font-size: min(24px, 3.4vw); /* the longest names still fit their tile in a narrow window */
   font-weight: 800;
   letter-spacing: 0.02em;
   /* Some look fonts come in one weight only: never fake a bold one. */
@@ -741,9 +825,21 @@ button:focus-visible,
 .layout[data-small] .look-tiles { gap: 12px; }
 .layout[data-small] .look-tile { gap: 4px; padding: 8px 4px; border-radius: 16px; }
 .layout[data-small] .look-badge { width: 64px; height: 64px; }
-.layout[data-small] .look-name { font-size: 16px; }
-.layout[data-small][data-shape='wide'] .look-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.layout[data-small] .look-name { font-size: min(16px, 4vw); }
+/* Phones: three in a row, or all seven when held sideways. */
+.layout[data-small] .look-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.layout[data-small] .look-tile { grid-column: span 2; }
+.layout[data-small] .look-tile:nth-child(7) { grid-column: 3 / span 2; }
+.layout[data-small][data-shape='wide'] .look-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.layout[data-small][data-shape='wide'] .look-tile:nth-child(n) { grid-column: auto; padding: 8px 0; }
 .layout[data-small][data-shape='wide'] .look-badge { width: 54px; height: 54px; }
+.layout[data-small][data-shape='wide'] .look-name { font-size: 14.5px; }
+/* The shortest phones held sideways have no room for seven names: four and three. */
+@media (max-width: 760px) {
+  .layout[data-small][data-shape='wide'] .look-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .layout[data-small][data-shape='wide'] .look-tile:nth-child(n) { grid-column: span 2; }
+  .layout[data-small][data-shape='wide'] .look-tile:nth-child(5) { grid-column: 2 / span 2; }
+}
 
 /* Colour pairs: a short thick hour hand over a long thin minute hand. */
 .pair-section {

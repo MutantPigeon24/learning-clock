@@ -7,20 +7,20 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { brokenStorage, fakeStorage } from './support/fake-storage.js';
 import { LOOK_IDS, LOOKS, contrastRatio } from '../src/colours.js';
-import { BADGES, cornerArt, LOOK_STYLES, lookStyleSheet, MOTIF_SPOTS, MOTIFS, ringArt } from '../src/look-art.js';
+import { CAST, LOOK_STYLES, lookFiles, lookStyleSheet, MOTIFS, ringArt, tilePicture } from '../src/look-art.js';
 import { LOOK_STORAGE_KEY, loadLookChoice, lookPicker, readLookChoice, saveLookChoice } from '../src/look-choice.js';
 
 
 describe('Opening the look picker', () => {
-  test('six tiles in order, with the look in use marked', () => {
+  test('seven tiles in order, with the look in use marked', () => {
     const { looks } = lookPicker({ look: 'dino', pair: 'theme' }, true);
-    assert.deepEqual(looks.map((l) => l.name), ['Sky', 'Blossom', 'Unicorn', 'Hero', 'Dino', 'Space']);
+    assert.deepEqual(looks.map((l) => l.name), ['Sky', 'Blossom', 'Unicorn', 'Hero', 'Dino', 'Space', 'Candyland']);
     assert.deepEqual(looks.filter((l) => l.selected).map((l) => l.id), ['dino']);
   });
 
   test('each tile has its own picture, so it can be chosen without reading', () => {
-    for (const id of LOOK_IDS) assert.match(BADGES[id], /^<circle /, id);
-    assert.equal(new Set(LOOK_IDS.map((id) => BADGES[id])).size, LOOK_IDS.length);
+    for (const id of LOOK_IDS) assert.ok(lookFiles(id).includes(tilePicture(id)), id);
+    assert.equal(new Set(LOOK_IDS.map(tilePicture)).size, LOOK_IDS.length);
   });
 
   test('every tile name is readable on its tile', () => {
@@ -50,7 +50,7 @@ describe('Hour and minute colours in the picker', () => {
   test('no colours to pick while the helpers are off, but the looks are still there', () => {
     const view = lookPicker({ look: 'hero', pair: 'theme' }, false);
     assert.deepEqual(view.pairs, []);
-    assert.equal(view.looks.length, 6);
+    assert.equal(view.looks.length, 7);
   });
 });
 
@@ -91,38 +91,30 @@ describe('Keeping the look', () => {
 });
 
 describe("Each look's kit", () => {
-  test('every look has a ring shape, two corner pictures, a motif and its styles', () => {
-    const rings = ringArt(120, 'var(--soft)');
-    const corners = cornerArt();
+  test('every look has a ring shape, characters, a motif and its styles', () => {
     for (const id of LOOK_IDS) {
-      assert.ok(rings[id].length > 100, `${id} ring`);
-      assert.ok(corners[id].tr.length > 100 && corners[id].bl.length > 100, `${id} corners`);
+      assert.ok(lookFiles(id).includes(`looks/ring-${id}.webp`), `${id} ring`);
+      assert.ok(CAST[id].length >= 3, `${id} characters`);
+      assert.ok(CAST[id][0].stands && CAST[id][0].sleeps && !CAST[id][0].when, `${id}'s main character is always there`);
       assert.match(MOTIFS[id], /^M/, `${id} motif`);
-      for (const key of ['deco', 'edge', 'body', 'cardFx', 'cardTex', 'btnFx', 'dfont']) assert.ok(LOOK_STYLES[id][key], `${id} ${key}`);
+      for (const key of ['deco', 'edge', 'cardFx', 'cardTex', 'btnFx', 'dfont']) assert.ok(LOOK_STYLES[id][key], `${id} ${key}`);
     }
-    assert.deepEqual(Object.keys(rings), LOOK_IDS);
-    assert.deepEqual(Object.keys(corners), LOOK_IDS);
+    assert.deepEqual(Object.keys(CAST), LOOK_IDS);
+    assert.deepEqual(Object.keys(MOTIFS), LOOK_IDS);
   });
 
-  test("the ring shape is filled with the look's soft colour, behind the minute numbers", () => {
-    for (const [id, art] of Object.entries(ringArt(120, 'SOFT'))) assert.match(art, /fill:SOFT/, id);
-  });
-
-  test("things only seen by day can be faded by the scenes", () => {
-    assert.match(cornerArt('opacity:0').sky.tr, /style="opacity:0"/);
+  test("the ring shape is centred on the clock, behind the minute numbers", () => {
+    assert.match(ringArt(120, 'dino'), /ring-dino\.webp" x="-20" y="-20" width="280" height="280"/);
   });
 
   test('the style sheet gives every look its card style, and Space a dark colour scheme', () => {
     const css = lookStyleSheet();
     for (const id of LOOK_IDS) {
-      assert.ok(css.includes(`[data-look="${id}"] .card { ${LOOK_STYLES[id].cardFx}; }`), id);
+      assert.ok(css.includes(`[data-look="${id}"] .quiz .card { ${LOOK_STYLES[id].cardFx}; }`), id);
+      assert.ok(css.includes(`[data-look="${id}"] .layout > .card { border-image-source: url(looks/card-${id}.webp); }`), id);
     }
     assert.doesNotMatch(css, /font-family/, 'display fonts are for look names only');
     assert.match(css, /:root\[data-look="space"\] \{ color-scheme: dark; \}/);
     assert.equal((css.match(/color-scheme/g) ?? []).length, 1);
-  });
-
-  test('motifs stay on the screen', () => {
-    for (const [left, top] of MOTIF_SPOTS) assert.ok(left >= 0 && left < 100 && top >= 0 && top < 100);
   });
 });

@@ -8,7 +8,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { loadServiceWorker, BASE, ORIGIN } from './support/fake-service-worker.js';
 import { storedFiles, writtenBuild, fingerprint } from '../tools/stamp-sw.mjs';
 import { keepFilesStored, startOffline } from '../src/pwa.js';
-import { LOOKS } from '../src/colours.js';
+import { LOOK_IDS, LOOKS } from '../src/colours.js';
+import { lookFiles } from '../src/look-art.js';
 import { BADGES, badgeFiles } from '../src/badges.js';
 
 const root = new URL('../', import.meta.url);
@@ -41,8 +42,8 @@ function linksIn(extension, text) {
 /**
  * Every file the app loads, starting from index.html: links and scripts in
  * the page, icons in the manifest, JS imports (static, dynamic and
- * re-exports), url() and @import in CSS, and every badge's pictures, whose
- * addresses badgeFiles works out.
+ * re-exports), url() and @import in CSS, and every badge's and look's
+ * pictures, whose addresses badgeFiles and lookFiles work out.
  */
 function filesTheAppLoads() {
   const found = new Set();
@@ -57,6 +58,7 @@ function filesTheAppLoads() {
   };
   visit('./index.html');
   for (const badge of BADGES) Object.values(badgeFiles(badge)).forEach(visit);
+  LOOK_IDS.flatMap(lookFiles).forEach((file) => visit(`./${file}`));
   return found;
 }
 
