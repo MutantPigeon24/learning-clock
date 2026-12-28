@@ -3,7 +3,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { examples } from './support/gherkin-examples.js';
 import { fakeStorage, brokenStorage } from './support/fake-storage.js';
 import { cardShape, cardText } from '../src/badge-card.js';
@@ -259,4 +259,9 @@ test('a badge goes into whatever the collection is by then', () => {
   const won = addBadge({ stars: 5, counts: { [b.id]: 2 }, repeats: 1 }, a);
   assert.deepEqual(won, { state: { stars: 0, counts: { [b.id]: 2, [a.id]: 1 }, repeats: 0 }, badge: a, isNew: true, count: 1 });
   assert.equal(addBadge(won.state, a).state.repeats, 1);
+});
+
+test('in between: the badge button and the lock lie over the bottom row, so they can be tapped', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.layout\[data-shape='in between'\] :is\(\.book-button, \.lock-button\) \{\s*z-index: 1;/);
 });
