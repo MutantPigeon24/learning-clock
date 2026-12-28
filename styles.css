@@ -839,7 +839,7 @@ button:focus-visible,
   margin-top: var(--gap);
 }
 .layout[data-shape='in between'] .tools {
-  padding-right: calc(var(--small-btn) + var(--gap));
+  padding-right: calc(var(--small-btn) + var(--kid) + 2 * var(--gap));
 }
 
 /* --- The grown-up check ------------------------------------------------------ */
@@ -1133,7 +1133,7 @@ body:has(.quiz[open]) .screen {
   background: transparent;
 }
 
-.quiz :is(.quiz-close, .quiz-question, .quiz-hear-it, .quiz-tray-bg, .quiz-foot-bg, .quiz-heading, .quiz-choice, .quiz-footer, .quiz-piece) {
+.quiz :is(.quiz-close, .quiz-question, .quiz-hear-it, .quiz-tray-bg, .quiz-foot-bg, .quiz-heading, .quiz-choice, .quiz-footer, .quiz-stars, .quiz-piece) {
   position: absolute;
   left: var(--x);
   top: var(--y);
@@ -1147,7 +1147,7 @@ body:has(.quiz[open]) .screen {
 .quiz-too-small {
   display: none;
 }
-.quiz[data-too-small] :is(.quiz-question, .quiz-hear-it, .quiz-tray, .quiz-burst) {
+.quiz[data-too-small] :is(.quiz-question, .quiz-hear-it, .quiz-tray, .quiz-stars, .quiz-burst) {
   display: none;
 }
 .quiz[data-too-small] .quiz-too-small {
@@ -1539,21 +1539,13 @@ body:has(.quiz[open]) .screen {
   display: flex;
 }
 
-/* --- Done, Another one and the sticker spot ---------------------------------- */
+/* --- Done and Another one ----------------------------------------------------- */
 
 .quiz-footer {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--gap);
-}
-.quiz-sticker-spot {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--h);
-  height: var(--h);
-  visibility: hidden;
 }
 /* Their room is kept while asking, so nothing moves when they appear. */
 .quiz-done,
@@ -1650,3 +1642,942 @@ body:has(.quiz[open]) .screen {
     display: none;
   }
 }
+
+/* --- The five stars in the quiz (13-badges.feature) -----------------------------
+   starSpot in src/layout.js places the strip in clear room and sizes a star
+   (--star). Empty stars are outlines, so they differ in shape too. */
+
+.quiz-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--star) * 0.16);
+  padding: calc(var(--star) * 0.18);
+  border-radius: calc(var(--star) * 0.68);
+  background: #2B1B5A;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 3px 8px rgba(11, 37, 69, 0.3);
+  pointer-events: none;
+}
+.quiz-stars[hidden] {
+  display: none;
+}
+.quiz-stars[data-direction='column'] {
+  flex-direction: column;
+}
+.quiz-star {
+  flex: none;
+  width: var(--star);
+  height: var(--star);
+}
+.quiz-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: #B9A9EE;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.quiz-star.is-won svg {
+  fill: #FFD43B;
+  stroke: #FFF3B8;
+}
+.quiz-star.is-new svg {
+  animation: star-won 1s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes star-won {
+  0% { transform: scale(0); opacity: 0; }
+  45% { transform: scale(2.1) rotate(216deg); opacity: 1; filter: drop-shadow(0 0 8px #FFD43B); }
+  100% { transform: scale(1) rotate(360deg); }
+}
+
+/* --- Round close button and big buttons of the prize and the book --------------- */
+
+.prize,
+.book,
+.badge-look {
+  --side: 24px;
+  --kid: 64px;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(20px + env(safe-area-inset-top)) calc(var(--side) + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(var(--side) + env(safe-area-inset-left));
+  border: none;
+  overflow: hidden;
+  color: #FFFFFF;
+}
+.round-close {
+  position: absolute;
+  z-index: 5;
+  top: calc(20px + env(safe-area-inset-top));
+  right: calc(var(--side) + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kid);
+  height: var(--kid);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #3A2675;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.round-close svg {
+  width: 46%;
+  height: 46%;
+}
+.round-close svg,
+.prize-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prize-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--kid);
+  padding: 0 26px;
+  border: 3px solid #B9A9EE;
+  border-radius: calc(var(--kid) / 2);
+  background: #FFFFFF;
+  color: #3A2675;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.prize-button svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.prize-button.prize-main {
+  border-color: #FFF3B8;
+  background: #FFD43B;
+  color: #3A2675;
+}
+.prize-button[data-no-voice] {
+  border-style: dashed;
+  background: #DCD5F5;
+  color: #4B3A86;
+  cursor: not-allowed;
+}
+:is(.round-close, .prize-button:not([data-no-voice]), .book-tile, .book-tab):active {
+  translate: 0 2px;
+}
+
+/* --- Opening a prize -------------------------------------------------------------
+   data-phase: wrapped (data-taps 0 to 2), bursting, shadow (a mystery card),
+   shown. data-glow is the rarity whose colour leaks out. data-calm: less
+   motion, so things only fade. src/prize-screen.js moves it along. */
+
+.prize {
+  --glow: #FFF3C4;
+  --lit: 0;
+  background: radial-gradient(circle at 50% 45%, #5B3BB8 0%, #3A2380 45%, #1E1149 100%);
+}
+.prize[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 12px;
+}
+.prize::backdrop {
+  background: #1E1149;
+}
+.prize[data-taps='1'] { --lit: 0.4; }
+.prize[data-taps='2'] { --lit: 0.7; }
+.prize[data-taps='3'] { --lit: 1; }
+.prize[data-glow='rare'] { --glow: #6FD8FF; }
+.prize[data-glow='super rare'] { --glow: #FF8BE6; }
+.prize[data-glow='legendary'] { --glow: #FFD43B; }
+
+.prize-title {
+  margin: 0;
+  padding: 0 calc(var(--kid) + 12px);
+  min-height: var(--kid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  outline: none;
+}
+.prize-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  container-type: size;
+}
+.prize-stage > * {
+  grid-area: 1 / 1;
+}
+.prize-rays,
+.prize-glow {
+  /* Far bigger than the stage, so out of its layout, on its middle. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.prize-rays {
+  width: 180vmax;
+  height: 180vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--glow) 0deg 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 55%);
+  mask-image: radial-gradient(circle, #000 0, transparent 55%);
+  opacity: calc(var(--lit) * 0.22);
+  transition: opacity 0.5s;
+  animation: prize-turn 50s linear infinite;
+  pointer-events: none;
+}
+.prize-glow {
+  width: min(120cqw, 130cqh);
+  height: min(120cqw, 130cqh);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow) 0, transparent 66%);
+  opacity: calc(0.15 + var(--lit) * 0.6);
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.prize[data-glow='legendary'] .prize-rays {
+  background: repeating-conic-gradient(#FF7A7A 0deg 8deg, transparent 8deg 18deg, #FFD43B 18deg 26deg, transparent 26deg 36deg, #6BE08A 36deg 44deg, transparent 44deg 54deg, #6FC8FF 54deg 62deg, transparent 62deg 72deg);
+  opacity: calc(var(--lit) * 0.45);
+}
+
+.present {
+  --box: min(100cqw, 100cqh, 460px);
+  position: relative;
+  width: var(--box);
+  height: var(--box);
+  padding: 0;
+  border: none;
+  border-radius: 24%;
+  background: transparent;
+  cursor: pointer;
+  animation: present-idle 2.4s ease-in-out infinite;
+}
+.present:disabled {
+  cursor: default;
+}
+.present img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The light in the gap under the lid. */
+.present-light {
+  position: absolute;
+  left: 17%;
+  right: 17%;
+  top: 41%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #FFFFFF 0, var(--glow) 45%, transparent 100%);
+  opacity: var(--lit);
+  scale: calc(1 + var(--lit) * 0.3) calc(1 + var(--lit) * 1.6);
+  transition: opacity 0.3s, scale 0.3s;
+}
+.present-lid {
+  transform-origin: 50% 50%;
+  transition: transform 0.3s;
+}
+.prize[data-taps='1'] .present-lid { transform: translateY(-2%) rotate(-1.5deg); }
+.prize[data-taps='2'] .present-lid { transform: translateY(-5%) rotate(2.5deg); }
+.present.is-shaking {
+  animation: present-shake 0.5s ease-in-out;
+}
+.prize[data-taps='1'] { --shake: 5deg; }
+.prize[data-taps='2'] { --shake: 9deg; }
+.prize[data-taps='3'] { --shake: 11deg; }
+.prize[data-phase='bursting'] .present {
+  animation: present-shake 0.32s ease-in-out infinite;
+}
+.prize[data-phase='bursting'] .present-lid {
+  transform: translateY(-9%);
+}
+.prize:is([data-phase='shadow'], [data-phase='shown']) .present {
+  animation: present-drop 0.7s ease-in both;
+}
+.prize[data-phase='shadow'] .present-lid {
+  animation: lid-off 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+.prize[data-phase='shown'] .present {
+  visibility: hidden;
+}
+/* One soft flash, as it opens. */
+.prize-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle, #FFFFFF 0, var(--glow) 40%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+}
+.prize[data-phase='shadow'] .prize-flash {
+  animation: prize-flash 0.9s ease-out;
+}
+
+@keyframes prize-turn { to { rotate: 360deg; } }
+@keyframes present-idle {
+  0%, 60%, 100% { transform: none; }
+  68% { transform: translateY(-4%) rotate(-3deg); }
+  76% { transform: translateY(0) rotate(3deg); }
+  84% { transform: translateY(-2%) rotate(-2deg); }
+  92% { transform: rotate(1deg); }
+}
+@keyframes present-shake {
+  0%, 100% { transform: none; }
+  15% { transform: rotate(calc(var(--shake) * -1)) scale(1.03); }
+  35% { transform: rotate(var(--shake)) scale(1.06); }
+  55% { transform: rotate(calc(var(--shake) * -0.8)) scale(1.06); }
+  75% { transform: rotate(calc(var(--shake) * 0.6)) scale(1.03); }
+}
+@keyframes present-drop {
+  0% { transform: scale(1.15, 0.85); opacity: 1; }
+  30% { transform: scale(0.95, 1.08); opacity: 1; }
+  100% { transform: translateY(60%) scale(0.7); opacity: 0; }
+}
+@keyframes lid-off {
+  to { transform: translate(70%, -150%) rotate(200deg); opacity: 0; }
+}
+@keyframes prize-flash {
+  0% { opacity: 0; }
+  20% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+.prize-card {
+  position: relative;
+  z-index: 2;
+}
+.prize[data-phase='shadow'] .badge-card {
+  animation: card-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, card-wobble 0.5s 0.9s ease-in-out infinite;
+}
+.prize[data-phase='shown'] .badge-card {
+  animation: card-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+/* The shape drains away upward and the badge is there in colour. */
+.prize[data-phase='shown'] .badge-shape {
+  display: block;
+  animation: shape-fill 0.9s ease-in-out both;
+}
+@keyframes card-rise {
+  0% { transform: translateY(35%) scale(0.2); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes card-wobble {
+  0%, 100% { transform: rotate(-1.2deg) scale(1); }
+  50% { transform: rotate(1.2deg) scale(1.025); }
+}
+@keyframes card-pop {
+  0% { transform: scale(0.9); }
+  40% { transform: scale(1.08) rotate(1.5deg); }
+  100% { transform: none; }
+}
+@keyframes shape-fill {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 0 100% 0); }
+}
+
+.prize-confetti {
+  position: relative;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.prize-confetti i {
+  position: absolute;
+  width: 12px;
+  height: 18px;
+  margin: -9px -6px;
+  border-radius: 3px;
+  animation: confetti 2.6s cubic-bezier(0.1, 0.7, 0.4, 1) both;
+}
+.prize-confetti .is-dot {
+  height: 13px;
+  border-radius: 50%;
+}
+.prize-confetti .is-star {
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 97%, 50% 75%, 19% 97%, 30% 60%, 0 38%, 38% 36%);
+}
+@keyframes confetti {
+  0% { transform: scale(0.2); opacity: 1; }
+  45% { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 45vh)) rotate(calc(var(--turn) * 2)); opacity: 0; }
+}
+
+/* Over the light rays. */
+.prize-title,
+.prize-foot {
+  position: relative;
+  z-index: 2;
+}
+.prize-foot {
+  display: grid;
+  place-items: center;
+  min-height: var(--kid);
+}
+.prize-foot > * {
+  grid-area: 1 / 1;
+}
+.prize-hint {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+}
+.prize-buttons {
+  display: flex;
+  gap: 16px;
+  visibility: hidden;
+}
+.prize[data-phase='shown'] .prize-buttons {
+  visibility: visible;
+}
+
+/* --- A badge's card ----------------------------------------------------------------
+   data-effect: none, glitter, holo or rainbow, more to see on a rarer badge.
+   The foil sits behind the character, so it is always clear, and one soft
+   sheen crosses the whole card. --mx and --my (0 to 1) follow a finger while
+   data-held is set; otherwise the foil moves by itself. */
+
+.badge-card {
+  --mx: 0.5;
+  --my: 0.5;
+  --frame: #FFFFFF;
+  --words: #FFFFFF;
+  --sky: linear-gradient(170deg, #FFE3EF 0%, #FFB9D8 60%, #FF93C2 100%);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 28px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--frame);
+  color: #35215F;
+  box-shadow: 0 14px 40px rgba(10, 4, 40, 0.5);
+  touch-action: pan-y;
+}
+.badge-card[data-theme='unicorns'] {
+  --sky: linear-gradient(170deg, #E4F2FF 0%, #CDBBFF 60%, #B296FF 100%);
+}
+.badge-card[data-effect='glitter'] { --frame: linear-gradient(135deg, #D7F2FF, #7CCBF5 50%, #D7F2FF); }
+.badge-card[data-effect='holo'] { --frame: linear-gradient(135deg, #FFD0F4, #B9A2FF 35%, #9BE8FF 65%, #FFD0F4); }
+.badge-card[data-effect='rainbow'] { --frame: linear-gradient(135deg, #FFB3B3, #FFE07A 25%, #A9EEB0 50%, #9FD6FF 75%, #E2B3FF); }
+.badge-card[data-secret] { --frame: #D9D0F5; --sky: linear-gradient(170deg, #B7A7EC, #8B78D0); }
+
+.badge-art {
+  position: relative;
+  flex: none;
+  width: var(--art);
+  height: var(--art);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--sky);
+  isolation: isolate;
+}
+.badge-picture,
+.badge-shape {
+  pointer-events: none; /* holding a finger here never opens the browser's picture menu */
+  position: absolute;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
+}
+.badge-shape {
+  display: none;
+  background: #35215F;
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
+}
+.badge-card[data-secret] .badge-shape { display: block; }
+.badge-card[data-secret] .badge-picture { visibility: hidden; }
+
+/* The foil: far bigger than the picture, and only ever moved, which is cheap. */
+.badge-foil,
+.badge-glitter,
+.badge-sheen {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+.badge-foil {
+  inset: -100%;
+  transform: translate(calc((var(--mx) - 0.5) * 34%), calc((var(--my) - 0.5) * 34%));
+}
+.badge-glitter {
+  inset: -30%;
+  background: url('badges/glitter.webp') 0 0 / 190px;
+  transform: translate(calc((var(--mx) - 0.5) * -12%), calc((var(--my) - 0.5) * -12%));
+}
+.badge-card:not([data-secret]):is([data-effect='glitter'], [data-effect='holo'], [data-effect='rainbow']) :is(.badge-foil, .badge-glitter),
+.badge-card:not([data-secret]):is([data-effect='glitter'], [data-effect='holo'], [data-effect='rainbow']) .badge-sheen {
+  display: block;
+}
+.badge-card[data-effect='glitter'] .badge-foil {
+  background: repeating-linear-gradient(115deg, transparent 0 9%, rgba(255, 255, 255, 0.55) 12%, transparent 15% 22%);
+}
+.badge-card[data-effect='holo'] .badge-foil {
+  background: repeating-linear-gradient(115deg, #FF9BE0 0%, #FFE58A 5%, #8DF0C4 10%, #86CBFF 15%, #C79BFF 20%, #FF9BE0 25%);
+  opacity: 0.85;
+}
+.badge-card[data-effect='rainbow'] .badge-foil {
+  background: repeating-conic-gradient(from 0deg at 50% 52%, #FF8A8A 0deg, #FFD97A 14deg, #9CF0A8 28deg, #8AD0FF 42deg, #D7A0FF 56deg, #FF8A8A 72deg);
+}
+/* Holds the sheen inside the card, so its size never counts as the card's. */
+.badge-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.badge-sheen {
+  inset: -60% -120%;
+  background: linear-gradient(115deg, transparent 44%, rgba(255, 255, 255, 0.55) 50%, transparent 56%);
+  transform: translateX(calc((var(--mx) - 0.5) * 70%));
+}
+.badge-card:not([data-held]) .badge-foil { animation: foil-drift 7s ease-in-out infinite alternate; }
+.badge-card[data-effect='rainbow']:not([data-held]) .badge-foil { animation: foil-spin 24s linear infinite; }
+.badge-card:not([data-held]) .badge-glitter { animation: glitter-blink 1.8s ease-in-out infinite alternate; }
+.badge-card:not([data-held]) .badge-sheen { animation: sheen-cross 4.5s ease-in-out infinite; }
+.badge-card[data-held] {
+  transform: perspective(900px) rotateX(calc((0.5 - var(--my)) * 14deg)) rotateY(calc((var(--mx) - 0.5) * 14deg));
+}
+@keyframes foil-drift {
+  from { transform: translate(-14%, -6%); }
+  to { transform: translate(14%, 6%); }
+}
+@keyframes foil-spin { to { transform: rotate(360deg); } }
+@keyframes glitter-blink {
+  from { opacity: 0.45; transform: translate(-1%, 0); }
+  to { opacity: 1; transform: translate(1%, 0); }
+}
+@keyframes sheen-cross {
+  0%, 35% { transform: translateX(-50%); }
+  75%, 100% { transform: translateX(50%); }
+}
+
+.badge-words {
+  position: relative;
+  z-index: 1; /* over the sheen, so it never fades the words */
+  box-sizing: border-box;
+  align-self: stretch;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 14px 12px;
+  border-radius: 18px;
+  background: var(--words);
+  text-align: center;
+}
+.badge-theme {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #6A4FB0;
+}
+.badge-name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.badge-rarity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.badge-stars {
+  display: flex;
+}
+.badge-stars svg {
+  width: 18px;
+  height: 18px;
+  fill: #F2A900;
+  stroke: #A86A00;
+  stroke-width: 1.4;
+}
+.badge-story {
+  margin: 0;
+  font-family: 'Andika', sans-serif;
+  font-size: 19px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.badge-count {
+  margin: 6px 0 0;
+  padding: 2px 16px;
+  border-radius: 99px;
+  background: #FFD43B;
+  font-size: 18px;
+  font-weight: 800;
+}
+.badge-count[hidden] {
+  display: none;
+}
+.badge-card[data-shape='beside'] {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.badge-card[data-shape='beside'] .badge-words {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+/* --- The badge book ------------------------------------------------------------------
+   Both themes' tabs stay in view; the 12 badges fit without scrolling
+   (bookGrid in src/badge-book.js sets --columns, --tile-h and --picture). */
+
+.book-button {
+  grid-area: header;
+  justify-self: start;
+  align-self: center;
+  box-sizing: border-box;
+  height: var(--kid);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--kid) * 0.1);
+  padding: 0 calc(var(--kid) * 0.32) 0 calc(var(--kid) * 0.2);
+  border: 3px solid var(--ctl);
+  border-radius: calc(var(--kid) / 2);
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 3px 0 rgba(11, 37, 69, 0.22);
+  font-size: max(17px, calc(var(--kid) * 0.3));
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.book-button svg {
+  width: calc(var(--kid) * 0.56);
+  height: calc(var(--kid) * 0.56);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.book-label {
+  color: var(--ink);
+}
+.book-button:active {
+  transform: translateY(2px);
+}
+/* In between there is no top row: the picture alone, before the lock. */
+.layout[data-shape='in between'] .book-button {
+  grid-area: tools;
+  justify-self: end;
+  margin: var(--gap) calc(var(--small-btn) + var(--gap)) 0 0;
+  width: var(--kid);
+  padding: 0;
+  justify-content: center;
+}
+.layout[data-shape='in between'] .book-label {
+  display: none;
+}
+.book-button .book-button-star {
+  fill: currentColor;
+  stroke: none;
+}
+.book {
+  background: linear-gradient(165deg, #B93478 0%, #8A2A78 55%, #5B2A86 100%);
+}
+.book[data-theme='unicorns'] {
+  background: linear-gradient(165deg, #3F6FC8 0%, #5A4CC0 50%, #6E3BA8 100%);
+}
+.book::backdrop {
+  background: #3A2675;
+}
+.book[open] {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 14px;
+}
+.book-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--kid);
+  padding-right: calc(var(--kid) + 12px);
+}
+.book-title {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.05;
+  outline: none;
+}
+.book-stars {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.book-tabs {
+  display: flex;
+  gap: 12px;
+}
+.book-tab {
+  box-sizing: border-box;
+  flex: 0 1 300px;
+  min-width: 0;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 4px 8px;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  border-radius: 22px;
+  background: rgba(20, 8, 60, 0.35);
+  color: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+}
+.book-tab[aria-selected='true'] .badge-shape {
+  background: #8B78D0;
+}
+.book-tab[aria-selected='true'] {
+  border-color: #FFD43B;
+  background: #FFFFFF;
+  color: #35215F;
+}
+.book-tab-picture {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex: none;
+}
+.book-tab-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.book-tab-name {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.book-tab-found {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.book-page {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+  grid-auto-rows: var(--tile-h, 120px);
+  gap: 10px;
+  align-content: center;
+}
+.book-tile {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #35215F;
+  cursor: pointer;
+}
+.book-tile[data-rarity='rare'] { background: linear-gradient(135deg, #F2FBFF, #A9DDF8 50%, #F2FBFF); }
+.book-tile[data-rarity='super rare'] { background: linear-gradient(135deg, #FFE3F8, #D3C4FF 40%, #C4F1FF 70%, #FFE3F8); }
+.book-tile[data-rarity='legendary'] { background: linear-gradient(135deg, #FFD0D0, #FFEDB0 25%, #CDF5D2 50%, #C6E6FF 75%, #EED2FF); }
+.book-tile[data-secret] {
+  background: rgba(20, 8, 60, 0.3);
+  color: #FFFFFF;
+}
+.book-picture {
+  position: relative;
+  flex: none;
+  width: var(--picture, 90px);
+  height: var(--picture, 90px);
+}
+.book-picture img,
+.book-tab-picture img {
+  display: block;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+:is(.book-picture, .book-tab-picture) .badge-shape {
+  display: block;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  background: rgba(255, 255, 255, 0.5);
+}
+.book-name {
+  max-width: 100%;
+  height: var(--name-h, 26px);
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+.book-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 32px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 16px;
+  background: #FFD43B;
+  color: #35215F;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 30px;
+}
+
+/* One badge, big. */
+.badge-look {
+  background: rgba(24, 10, 66, 0.86);
+}
+.badge-look::backdrop {
+  background: transparent;
+}
+.badge-look[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 16px;
+}
+.badge-look-stage {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.badge-look-foot {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+/* On the stage, not the card, so it plays once and not after every touch. */
+.badge-look[open] .badge-look-stage {
+  animation: card-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Phones, either way up. */
+@media (max-width: 560px), (max-height: 500px) {
+  .prize,
+  .book,
+  .badge-look {
+    --side: 16px;
+    --kid: 52px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .round-close { top: calc(12px + env(safe-area-inset-top)); }
+  .prize[open] { gap: 8px; }
+  .prize-title { font-size: 25px; }
+  .prize-hint { font-size: 24px; }
+  .prize-buttons { gap: 12px; }
+  .prize-button { padding: 0 14px; gap: 7px; font-size: 18px; }
+  .prize-button svg { width: 24px; height: 24px; }
+  .badge-card { padding: 12px; border-radius: 22px; }
+  .badge-words { padding: 6px 10px 8px; }
+  .badge-name { font-size: 24px; }
+  .badge-story { font-size: 17px; line-height: 1.3; }
+  .book[open] { gap: 10px; }
+  .book-title { font-size: 25px; }
+  .book-stars { font-size: 16px; }
+  .book-tab { flex: 1 1 0; min-height: 56px; gap: 4px; padding: 2px 8px 2px 4px; border-radius: 18px; }
+  .book-tab-picture { width: 42px; height: 42px; }
+  .book-tab-name { font-size: 17px; }
+  .book-tile { border-radius: 16px; }
+}
+/* Small windows: slimmer buttons, so all three fit on a line. */
+@media (max-width: 680px) {
+  .prize-button { padding: 0 14px; gap: 7px; font-size: 18px; }
+}
+/* Narrow phones held upright: Keep playing on its own line. */
+@media (max-width: 480px) {
+  .prize-buttons { flex-wrap: wrap; justify-content: center; }
+  .prize-main { order: -1; flex-basis: 100%; }
+  .badge-look-foot .prize-main { order: 0; flex-basis: auto; }
+}
+/* Short and wide: the tabs sit beside the title. */
+@media (max-height: 500px) and (min-width: 561px) {
+  .book[open] { grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
+  .book-head { padding-right: 0; }
+  .book-tabs { padding-right: calc(var(--kid) + 12px); }
+  .book-page { grid-column: 1 / -1; }
+}
+@media (max-height: 500px) and (min-width: 561px) and (max-width: 780px) {
+  .book-tab-picture { display: none; }
+  .book-tab { padding-left: 12px; }
+}
+
+/* Less motion: nothing shakes, spins or flies. Light, the card and the
+   colours fade in instead. */
+@media (prefers-reduced-motion: reduce) {
+  .quiz-star.is-new svg,
+  .prize-rays,
+  .prize .present,
+  .prize .present.is-shaking,
+  .prize .present-lid,
+  .prize .badge-card,
+  .badge-card :is(.badge-foil, .badge-glitter, .badge-sheen) {
+    animation: none !important;
+  }
+  .prize .present-lid { transform: none !important; }
+  .prize-flash { display: none; }
+  .prize[data-phase='shadow'] .present { visibility: hidden; }
+  .prize[data-phase='shadow'] .badge-card,
+  .badge-look[open] .badge-look-stage { animation: calm-in 0.7s ease-out both !important; }
+  .prize[data-phase='shown'] .badge-shape { animation: calm-out 1s ease-out both; }
+  .badge-card[data-held] { transform: none; }
+}
+@keyframes calm-in { from { opacity: 0; } }
+@keyframes calm-out { to { opacity: 0; } }

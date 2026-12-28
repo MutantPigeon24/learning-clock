@@ -9,6 +9,7 @@ import { loadServiceWorker, BASE, ORIGIN } from './support/fake-service-worker.j
 import { storedFiles, writtenBuild, fingerprint } from '../tools/stamp-sw.mjs';
 import { keepFilesStored, startOffline } from '../src/pwa.js';
 import { LOOKS } from '../src/colours.js';
+import { BADGES, badgeFiles } from '../src/badges.js';
 
 const root = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
@@ -40,7 +41,8 @@ function linksIn(extension, text) {
 /**
  * Every file the app loads, starting from index.html: links and scripts in
  * the page, icons in the manifest, JS imports (static, dynamic and
- * re-exports), and url() and @import in CSS.
+ * re-exports), url() and @import in CSS, and every badge's pictures, whose
+ * addresses badgeFiles works out.
  */
 function filesTheAppLoads() {
   const found = new Set();
@@ -54,6 +56,7 @@ function filesTheAppLoads() {
     }
   };
   visit('./index.html');
+  for (const badge of BADGES) Object.values(badgeFiles(badge)).forEach(visit);
   return found;
 }
 
@@ -137,8 +140,10 @@ describe('Everything is saved during installation', () => {
   });
 
   test('nothing is loaded from the internet', () => {
-    for (const file of [...FILES, './sw.js'].filter((f) => !f.endsWith('.png'))) {
-      assert.doesNotMatch(read(file), /\b(?:https?:)?\/\/[a-z0-9-]+\.[a-z]/i, `${file} has no outside address`);
+    for (const file of [...FILES, './sw.js'].filter((f) => !/\.(png|webp|woff2)$/.test(f))) {
+      // An SVG's own name for its format looks like an address, but nothing loads it.
+      const text = read(file).replaceAll(' xmlns="http://www.w3.org/2000/svg"', '');
+      assert.doesNotMatch(text, /\b(?:https?:)?\/\/[a-z0-9-]+\.[a-z]/i, `${file} has no outside address`);
     }
   });
 

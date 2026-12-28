@@ -272,15 +272,17 @@ export function sceneTiming({ dragging = false, reducedMotion = false } = {}) {
 /**
  * The open sky above the cards: from the top of the screen down to the top
  * of the cards (or of the clock, when it sits above them), across the cards
- * and stopping short of the top corner picture. Rects are
- * { left, top, right, bottom } in screen pixels.
+ * and stopping short of the top corner picture. It starts after a button at
+ * the left of the sky (the badge book's), if that leaves room for the sun.
+ * Rects are { left, top, right, bottom } in screen pixels.
  */
-export function skyBand({ clock, cards, corner }) {
-  const left = Math.min(...cards.map((c) => c.left));
+export function skyBand({ clock, cards, corner, button }) {
+  let left = Math.min(...cards.map((c) => c.left));
   const right = Math.min(Math.max(...cards.map((c) => c.right)), corner.left - 4);
   let bottom = Math.min(...cards.map((c) => c.top));
   const clockAbove = clock.left < right && clock.right > left && clock.top < bottom;
   if (clockAbove) bottom = Math.min(bottom, clock.top);
+  if (button && button.top < bottom && button.right + 4 + 2 * ORB_MIN <= right) left = Math.max(left, button.right + 4);
   return { left, top: 0, right: Math.max(right, left), bottom: Math.max(bottom, 0) };
 }
 

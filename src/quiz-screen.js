@@ -11,8 +11,9 @@ import { quizView } from './quiz-view.js';
 import { fadeColour, LOOKS, quizColours } from './colours.js';
 import { clockFaceMarkup, paintFace, ringFontSize, VIEWBOX } from './clock-face.js';
 import { playJingle } from './jingle.js';
-import { MIN_HEADING, quizLayout, screenSizes, QuizDoesNotFit, QuizWindowTooSmall } from './layout.js';
+import { MIN_HEADING, quizLayout, screenSizes, starSpot, QuizDoesNotFit, QuizWindowTooSmall } from './layout.js';
 import { setUpPanel } from './panel.js';
+import { STARS } from './prizes.js';
 import { LOOK_STYLES, MOTIFS, ringArt } from './look-art.js';
 
 const RING_ART = ringArt(VIEWBOX / 2, 'var(--soft)');
@@ -25,6 +26,9 @@ const CLEAR = 12;
 const MOST_PIECES = 11;
 /** The text and digits on the cards are never smaller than this (the heading: MIN_HEADING). */
 const MIN_TEXT = 16;
+/** After a fifth star, the present comes this long after the jingle: time to see the answer and hear "Hooray!". */
+const PRESENT_MS = 1400;
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.4 7-6.4-3.5-6.4 3.5 1.4-7L1.8 9.2l7.1-.9z"/></svg>';
 
 // --- No DOM: tested in Node --------------------------------------------------
 
@@ -226,10 +230,12 @@ function showTime(holder, shown, { colours, tint = (c) => c, look, helpers }) {
  * Sets up the quiz. opener: the Quiz button. getOptions(): { look, pair,
  * helpers, wording }. reader: the read-aloud reader. getRate(): the talking
  * speed. onScene(name): shows that scene behind. onClose(): puts the clock
- * screen's own scene back. Returns { showVoice(state) }, for the reader's
- * changes (a reader state: { voice, speaking }).
+ * screen's own scene back. prizes: { stars(), answer(right), open() }, the
+ * stars so far, an answer to count, and opening the present (which the quiz
+ * does once there are five). Returns { showVoice(state), next(), close() }:
+ * showVoice is for the reader's changes (a reader state: { voice, speaking }).
  */
-export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClose }) {
+export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClose, prizes }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $('quiz');
   const status = $('quiz-status');
@@ -245,6 +251,7 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
   const footBg = dialog.querySelector('.quiz-foot-bg');
   const burstLayer = dialog.querySelector('.quiz-burst');
   const tooSmall = $('quiz-too-small');
+  const starStrip = $('quiz-stars');
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   let quiz = null;
@@ -253,6 +260,7 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
   let layout = null; // null while the window is too small for the quiz
   let hooray = null; // the timer that says "Hooray!" after the jingle
   let burstEnd = null;
+  let present = null; // the timer that brings the present after a fifth star
   let choiceEls = [];
   let words = null; // the heading's words for this quiz
   let calmFits = false;
@@ -271,8 +279,26 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
     hooray = null;
     clearTimeout(burstEnd);
     burstEnd = null;
+    clearTimeout(present);
+    present = null;
     burstLayer.replaceChildren();
     reader.stop();
+  }
+
+  // --- The stars and the present ---
+
+  const prizeWaiting = () => prizes.stars() >= STARS;
+
+  /** The five stars, the ones won filled in. won: the newest pops in. */
+  function showStars(won = false) {
+    const stars = prizes.stars();
+    starStrip.setAttribute('aria-label', `${stars} of ${STARS} stars`);
+    starStrip.innerHTML = Array.from({ length: STARS }, (_, i) => `<span class="quiz-star${i < stars ? ' is-won' : ''}${won && i === stars - 1 ? ' is-new' : ''}">${STAR}</span>`).join('');
+  }
+
+  function openPresent() {
+    stopCelebrating();
+    prizes.open();
   }
 
   // --- Drawing ---
@@ -412,6 +438,7 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
 
   function render() {
     view = quizView(quiz, options);
+    showStars();
     status.textContent = '';
     words = headingWords();
     title.innerHTML = headingMarkup('ask');
@@ -479,6 +506,14 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
     fitCards(z);
     placeTick(z);
     fitHeading();
+    // The stars take whatever clear room this layout leaves.
+    const spot = starSpot(layout, W, H, view.choices[0].form);
+    starStrip.hidden = !spot;
+    if (spot) {
+      setBox(starStrip, spot);
+      starStrip.dataset.direction = spot.direction;
+      starStrip.style.setProperty('--star', `${spot.size}px`);
+    }
     // A side tray too narrow for Done and Another one has the footer along
     // the bottom, under the question too: the tray's background reaches it.
     const footOutside = layout.footer.x < layout.trayBox.x;
@@ -549,6 +584,9 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
     status.textContent = view.result.status;
     done.focus();
     if (!right) return;
+    prizes.answer(true);
+    showStars(true);
+    status.textContent += ` ${prizes.stars()} of ${STARS} stars.`;
     const ms = playJingle();
     if (!lessMotion.matches && layout) {
       burst();
@@ -561,6 +599,7 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
       hooray = null;
       reader.speak('Hooray!', getRate());
     }, ms);
+    if (prizeWaiting()) present = setTimeout(openPresent, Math.max(ms, 600) + PRESENT_MS);
   }
 
   // --- Opening, Another one and closing ---
@@ -594,12 +633,16 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
     start();
     place();
     (layout ? title : tooSmall).focus();
+    if (prizeWaiting()) openPresent(); // left unopened last time
   });
 
-  another.addEventListener('click', () => {
+  function next() {
     start();
     (layout ? title : tooSmall).focus();
-  });
+  }
+  another.addEventListener('click', () => (prizeWaiting() ? openPresent() : next()));
+  // With five stars, Done goes to the present first too.
+  done.addEventListener('click', () => (prizeWaiting() ? openPresent() : dialog.close()));
 
   hearIt.addEventListener('click', () => {
     if (hearIt.hasAttribute('aria-disabled')) return;
@@ -608,7 +651,7 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
 
   setUpPanel(dialog, {
     opener,
-    closeButtons: [close, done],
+    closeButtons: [close],
     onClose() {
       stopCelebrating();
       onClose();
@@ -624,5 +667,5 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
     if (document.visibilityState === 'hidden' && dialog.open) stopCelebrating();
   });
 
-  return { showVoice };
+  return { showVoice, next, close: () => dialog.close() };
 }
