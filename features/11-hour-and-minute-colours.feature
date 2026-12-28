@@ -87,13 +87,14 @@ Feature: Hours and minutes linked by colour
       And the buttons are <buttons>
 
       Examples:
-        | look    | hours  | minutes | buttons |
-        | Sky     | orange | purple  | blue    |
-        | Blossom | purple | teal    | pink    |
-        | Unicorn | pink   | blue    | purple  |
-        | Hero    | red    | blue    | yellow  |
-        | Dino    | orange | blue    | green   |
-        | Space   | orange | blue    | yellow  |
+        | look      | hours  | minutes | buttons |
+        | Sky       | orange | purple  | blue    |
+        | Blossom   | purple | teal    | pink    |
+        | Unicorn   | pink   | blue    | purple  |
+        | Hero      | red    | blue    | yellow  |
+        | Dino      | orange | blue    | green   |
+        | Space     | orange | blue    | yellow  |
+        | Candyland | pink   | purple  | teal    |
 
   Rule: A child can pick other hour and minute colours
 

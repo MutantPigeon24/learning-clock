@@ -1,5 +1,5 @@
-import { cornerArt, ringArt, BADGES, MOTIFS } from '../../src/look-art.js';
-import { PAINT, LIGHT, SKY, SCENE_NAMES, cornerDayStyle, orbSpot, orbValues, sceneMarkup, skyBand } from '../../src/scene-art.js';
+import { cornerArt, ringArt, BADGES, MOTIFS } from './first-art/look-art.mjs';
+import { PAINT, LIGHT, SKY, SCENE_NAMES, cornerDayStyle, orbSpot, orbValues, sceneMarkup, skyBand } from './first-art/scene-art.mjs';
 
 export { BADGES, MOTIFS, PAINT, LIGHT, SKY };
 

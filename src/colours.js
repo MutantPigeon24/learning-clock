@@ -20,6 +20,7 @@ export const LOOKS = Object.freeze({
   hero: { name: 'Hero', card: '#FFFFFF', ink: '#111C3A', sub: '#34416B', accent: '#FFC21A', onAccent: '#111C3A', ctl: '#111C3A', soft: '#FFF0C2', softInk: '#111C3A', face: '#FFFFFF', rim: '#111C3A', tick: '#111C3A', num: '#111C3A', hc: '#C92A2A', mc: '#1D4ED8' },
   dino: { name: 'Dino', card: '#FFFFFF', ink: '#173A1E', sub: '#2F5D36', accent: '#2E7D32', onAccent: '#FFFFFF', ctl: '#2E7D32', soft: '#E2F3D5', softInk: '#173A1E', face: '#FFFDF5', rim: '#5FAE4E', tick: '#173A1E', num: '#173A1E', hc: '#B23B0B', mc: '#1D4ED8' },
   space: { name: 'Space', dark: true, card: '#1E1B4B', ink: '#FFFFFF', sub: '#C7C9F5', accent: '#FFC93C', onAccent: '#1E1B4B', ctl: '#FFC93C', soft: '#312E81', softInk: '#FFFFFF', face: '#FFFFFF', rim: '#6D63FF', tick: '#1E1B4B', num: '#1E1B4B', hc: '#B23B0B', mc: '#3B5BDB', hcT: '#FFA94D', mcT: '#A5B4FF' },
+  candy: { name: 'Candyland', card: '#FFFDF8', ink: '#47200F', sub: '#74452C', accent: '#0B7A75', onAccent: '#FFFFFF', ctl: '#0B7A75', soft: '#D8F5EC', softInk: '#47200F', face: '#FFFDF8', rim: '#9A5630', tick: '#47200F', num: '#47200F', hc: '#B8123F', mc: '#5F3DC4' },
 });
 
 export const LOOK_IDS = Object.freeze(Object.keys(LOOKS));

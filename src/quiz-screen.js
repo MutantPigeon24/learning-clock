@@ -15,8 +15,8 @@ import { MIN_HEADING, quizLayout, screenSizes, starSpot, QuizDoesNotFit, QuizWin
 import { setUpPanel } from './panel.js';
 import { STARS } from './prizes.js';
 import { LOOK_STYLES, MOTIFS, ringArt } from './look-art.js';
+import { quizSky } from './scene-art.js';
 
-const RING_ART = ringArt(VIEWBOX / 2, 'var(--soft)');
 const SPARKLE = 'M12 1.5 L14.4 9.6 L22.5 12 L14.4 14.4 L12 22.5 L9.6 14.4 L1.5 12 L9.6 9.6z';
 const SPARKLE_FILL = '#FFD43B';
 /** How long the burst lasts, in ms. */
@@ -195,7 +195,7 @@ function showTime(holder, shown, { colours, tint = (c) => c, look, helpers }) {
   if (shown.form === 'analog') {
     holder.innerHTML = clockFaceMarkup({ interactive: false });
     const svg = holder.firstElementChild;
-    svg.querySelector('[data-part="ring-dress"]').innerHTML = RING_ART[look];
+    svg.querySelector('[data-part="ring-dress"]').innerHTML = ringArt(VIEWBOX / 2, look);
     paintFace(svg, { angles: shown.angles, colours, helpers, label: shown.label });
     fitRing(svg); // a repaint (such as on answering) keeps the numbers' size
     return;
@@ -229,13 +229,14 @@ function showTime(holder, shown, { colours, tint = (c) => c, look, helpers }) {
 /**
  * Sets up the quiz. opener: the Quiz button. getOptions(): { look, pair,
  * helpers, wording }. reader: the read-aloud reader. getRate(): the talking
- * speed. onScene(name): shows that scene behind. onClose(): puts the clock
+ * speed. onScene(name): shows that scene behind. onPlace(room): what the scene's
+ * pictures keep clear of, for placeCast in cast-spots.js, and the open sky. onClose(): puts the clock
  * screen's own scene back. prizes: { stars(), answer(right), open() }, the
  * stars so far, an answer to count, and opening the present (which the quiz
  * does once there are five). Returns { showVoice(state), next(), close() }:
  * showVoice is for the reader's changes (a reader state: { voice, speaking }).
  */
-export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClose, prizes }) {
+export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onPlace, onClose, prizes }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $('quiz');
   const status = $('quiz-status');
@@ -524,7 +525,21 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onClos
       setBox(footBg, { x: 0, y: top, w: layout.trayBox.x + 8, h: H - top }); // over the tray's edge
     }
     fitRings();
+    onPlace(room());
     if (burstLayer.childElementCount) burst(); // the pieces follow the card
+  }
+
+  /** What the scene's pictures keep clear of: the question, the tray and the buttons, on the screen. */
+  function room() {
+    const box = (el) => el.getBoundingClientRect();
+    const clock = question.querySelector('.clock-face');
+    const shown = (el) => (el.getClientRects().length ? box(el) : null);
+    const [closing, tray, foot, hear, stars] = [close, trayBg, footBg, hearIt, starStrip].map(shown);
+    const face = box(clock ?? question);
+    const boxes = [closing, tray, foot, hear, stars, clock ? null : face].filter(Boolean);
+    const sky = quizSky({ question: face, beside: hear?.right, stars, close: closing, tray, short: Math.min(dialog.clientWidth, dialog.clientHeight) });
+    const circles = clock ? [{ x: (face.left + face.right) / 2, y: (face.top + face.bottom) / 2, r: face.width * 0.55 }] : [];
+    return { boxes, circles, floors: [tray], sky };
   }
 
   // The ring numbers stay 16 px or more, whatever size each clock is.

@@ -1,6 +1,6 @@
 import { corners } from './theme-art.mjs';
 import { clockHubLayout } from '../../src/layout.js';
-import { MOTIF_SPOTS } from '../../src/look-art.js';
+import { MOTIF_SPOTS } from './first-art/look-art.mjs';
 import { FRAMES, MID_FRAMES, sizes, wordsH, fdFor, clock, scene, deco, lab, digits12, digits24, ampm, speakBtn, nowBtn, iconBtn, themeBtn, lockBtn, calBtn, overlays, toast, logic, icon, SAY } from './parts.mjs';
 
 const R = Math.round;

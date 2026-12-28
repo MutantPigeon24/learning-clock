@@ -1,4 +1,4 @@
-// The look picker panel (10-looks.feature): six picture tiles, then the hour
+// The look picker panel (10-looks.feature): a picture tile for each look, then the hour
 // and minute colours the look allows. A pick applies straight away. What the
 // panel shows comes from lookPicker in look-choice.js; this file only puts it
 // on the page.
@@ -8,7 +8,7 @@
 // Closing it works like every panel (panel.js).
 
 import { LOOKS } from './colours.js';
-import { BADGES, LOOK_STYLES } from './look-art.js';
+import { LOOK_STYLES, tilePicture } from './look-art.js';
 import { lookPicker } from './look-choice.js';
 import { setUpPanel } from './panel.js';
 
@@ -23,7 +23,7 @@ function lookTile({ id, name }) {
   button.style.setProperty('--tile-bg', look.soft);
   button.style.setProperty('--tile-ink', look.softInk);
   button.style.setProperty('--tile-edge', look.accent);
-  button.innerHTML = `<svg class="look-badge" viewBox="0 0 100 100" aria-hidden="true">${BADGES[id]}</svg>`;
+  button.innerHTML = `<img class="look-badge" src="${tilePicture(id)}" alt="" draggable="false">`;
   const label = document.createElement('span');
   label.className = 'look-name';
   label.style.fontFamily = LOOK_STYLES[id].dfont;

@@ -16,7 +16,7 @@
        layout (data-shape) and sizes (CSS variables) from the space inside
        the screen's safe area. -->
   <!-- Behind everything: the time-of-day scene painted in the look, then the
-       look's corner pictures and motifs. -->
+       look's characters. -->
   <div class="scene" id="scene" aria-hidden="true"></div>
   <div class="decor" id="decor" aria-hidden="true"></div>
 
@@ -95,7 +95,7 @@
     <!-- Short messages, such as why there is no voice. -->
     <p class="toast" id="toast" role="status" hidden></p>
 
-    <!-- The look picker: six looks, then the hour and minute colours.
+    <!-- The look picker: a tile for each look, then the hour and minute colours.
          src/look-picker.js fills in the tiles. -->
     <dialog class="panel" id="look-picker" aria-labelledby="look-picker-title">
       <div class="panel-head">

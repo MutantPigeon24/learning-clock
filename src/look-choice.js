@@ -33,7 +33,7 @@ export function saveLookChoice(storage, choice) {
 }
 
 /**
- * What the look picker shows for a choice: the six looks, and the colour
+ * What the look picker shows for a choice: the looks, and the colour
  * pairs this look allows (none while the helpers are off). One of each is
  * marked as in use. Each pair has the hour and minute colours to draw.
  */
