@@ -834,6 +834,11 @@ button:focus-visible,
 .lock-button:active {
   transform: translateY(2px);
 }
+/* These two share the bottom row's grid area, and the row comes later in the
+   page, so without this its empty side lies over them and takes their taps. */
+.layout[data-shape='in between'] :is(.book-button, .lock-button) {
+  z-index: 1;
+}
 .layout[data-shape='in between'] .lock-button {
   grid-area: tools;
   margin-top: var(--gap);
