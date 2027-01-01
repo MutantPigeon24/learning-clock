@@ -10,7 +10,7 @@ import { cardShape, cardText } from '../src/badge-card.js';
 import { bookGrid, starsText, tileText } from '../src/badge-book.js';
 import { CONFETTI, glowFor, prizeStep, TIMES } from '../src/prize-screen.js';
 import { MIN_STAR, quizLayout, screenSizes, starSpot, tagPlaces } from '../src/layout.js';
-import { pairingsThatFit } from '../src/quiz-screen.js';
+import { pairingsThatFit, spokenStars, starRow } from '../src/quiz-screen.js';
 import { BADGES, THEMES, RARITIES, badgeFiles, rarityOf } from '../src/badges.js';
 import { STARS, addAnswer, addBadge, prizeWaiting, openPrize, readPrizes, savePrizes, themeProgress } from '../src/prizes.js';
 
@@ -28,7 +28,7 @@ function mulberry32(seed) {
   };
 }
 
-describe('Five right answers win a prize', () => {
+describe('Five stars win a prize', () => {
   const rows = examples('13-badges.feature', 'Counting stars');
   assert.ok(rows.length > 0);
   for (const row of rows) {
@@ -47,6 +47,35 @@ describe('Five right answers win a prize', () => {
     assert.ok(prizeWaiting(state));
   });
 
+  for (const { stars } of examples('13-badges.feature', 'Stars are kept')) {
+    test(`${stars} stars are kept when the app is closed`, () => {
+      const storage = fakeStorage();
+      savePrizes(storage, { ...fresh(), stars: Number(stars) });
+      assert.equal(readPrizes(storage).stars, Number(stars));
+    });
+  }
+
+  for (const row of examples('13-badges.feature', 'Half a star can be seen and heard')) {
+    test(`${row.stars} stars: ${row.full} full, ${row.half} half, "${row.spoken}"`, () => {
+      const html = starRow(Number(row.stars));
+      assert.equal(html.match(/class="quiz-star[ "]/g).length, STARS);
+      assert.equal((html.match(/is-won/g) ?? []).length, Number(row.full));
+      assert.equal((html.match(/is-half/g) ?? []).length, Number(row.half));
+      assert.equal(spokenStars(Number(row.stars)), row.spoken);
+      assert.equal(starsText(Number(row.stars)), row.book);
+    });
+  }
+
+  test('the star that changed is the one that moves', () => {
+    const moving = (stars, change, name) => starRow(stars, change).split('<span').slice(1).findIndex((star) => star.includes(name));
+    // A right answer: the newest full star pops in.
+    for (const [stars, star] of [[1, 0], [3.5, 2], [1.5, 0], [5, 4]]) assert.equal(moving(stars, 'won', 'is-new'), star, `won, now ${stars}`);
+    // A wrong one: the star that just lost a half.
+    for (const [stars, star] of [[2.5, 2], [2, 2], [0, 0], [4.5, 4]]) assert.equal(moving(stars, 'lost', 'quiz-star-lost'), star, `lost, now ${stars}`);
+    assert.equal(moving(3, undefined, 'is-new'), -1);
+    assert.equal(moving(3, undefined, 'quiz-star-lost'), -1);
+  });
+
   test('opening the present adds one badge and starts the stars again', () => {
     const before = { ...fresh(), stars: STARS };
     const { state, badge, isNew, count } = openPrize(before, mulberry32(1));
@@ -63,6 +92,7 @@ describe('Five right answers win a prize', () => {
 
   test('a damaged store gives a safe start and keeps what makes sense', () => {
     const load = (text) => readPrizes(fakeStorage({ [KEY]: text }));
+    for (const stars of [-0.5, 2.25, '3', null]) assert.equal(load(JSON.stringify({ stars })).stars, 0, `${stars}`);
     for (const text of ['{', 'null', '7', '[]', '"x"']) assert.deepEqual(load(text), { stars: 0, counts: {}, repeats: 0 }, text);
     const id = BADGES[3].id;
     const state = load(JSON.stringify({ stars: 99, counts: { [id]: 3, [BADGES[4].id]: -2, [BADGES[5].id]: 1.5, ghost: 4, constructor: 1 }, repeats: 'x' }));

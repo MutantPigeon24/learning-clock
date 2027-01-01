@@ -1,6 +1,7 @@
-// The prize rules (13-badges.feature): five right answers win one random
-// badge. Plain functions of a state, with no DOM:
-//   { stars: 0-5, counts: { badgeId: how many }, repeats: repeats in a row }
+// The prize rules (13-badges.feature): five stars win one random badge. A
+// right answer earns a star, a wrong one takes half a star away. Plain
+// functions of a state, with no DOM:
+//   { stars: 0-5 in halves, counts: { badgeId: how many }, repeats: repeats in a row }
 // A full row of stars is a prize waiting to be opened.
 
 import { BADGES, RARITIES } from './badges.js';
@@ -12,7 +13,11 @@ const MOST_REPEATS = 2;
 /** Where the stars and badges are kept on the device. */
 export const PRIZES_KEY = 'learning-clock:badges';
 
+/** What a wrong answer takes away. */
+const LOSS = 0.5;
+
 const whole = (v, least) => Number.isInteger(v) && v >= least;
+const halves = (v) => typeof v === 'number' && whole(v * 2, 0);
 
 /** The state kept on the device. Anything missing or damaged is left out. */
 export function readPrizes(storage) {
@@ -20,7 +25,7 @@ export function readPrizes(storage) {
   const { stars, counts, repeats } = stored && typeof stored === 'object' ? stored : {};
   const kept = counts && typeof counts === 'object' ? counts : {};
   return {
-    stars: whole(stars, 0) ? Math.min(stars, STARS) : 0,
+    stars: halves(stars) ? Math.min(stars, STARS) : 0,
     counts: Object.fromEntries(BADGES.filter((b) => Object.hasOwn(kept, b.id) && whole(kept[b.id], 1)).map((b) => [b.id, kept[b.id]])),
     repeats: whole(repeats, 0) ? repeats : 0,
   };
@@ -28,10 +33,13 @@ export function readPrizes(storage) {
 
 export const savePrizes = (storage, state) => writeStored(storage, PRIZES_KEY, state);
 
-/** A right answer earns a star. A wrong one changes nothing. */
-export const addAnswer = (state, right) => (right ? { ...state, stars: Math.min(state.stars + 1, STARS) } : state);
-
 export const prizeWaiting = (state) => state.stars >= STARS;
+
+/** A right answer earns a star. A wrong one takes half a star, never below 0 and never from a prize that is waiting. */
+export function addAnswer(state, right) {
+  if (prizeWaiting(state)) return state;
+  return { ...state, stars: right ? Math.min(state.stars + 1, STARS) : Math.max(state.stars - LOSS, 0) };
+}
 
 /** One badge at random: each rarity shares its chance between its badges. */
 function pick(badges, random) {
