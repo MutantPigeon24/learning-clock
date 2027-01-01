@@ -4,7 +4,8 @@ Feature: Badges
   So that I look forward to the next question
 
   # Five right answers win a prize: one random badge. A wrong answer never
-  # takes a star away. Badges belong to themes (Candy Land and Unicorns).
+  # takes a star away. Badges belong to themes (Candy Land, Unicorns and
+  # Seaside), and a prize can come from any of them.
   # The collection is kept on the device.
 
   Rule: Five right answers win a prize
@@ -53,6 +54,22 @@ Feature: Badges
         | rare       | 3     | 25     |
         | super rare | 2     | 12     |
         | legendary  | 1     | 3      |
+
+    Scenario Outline: Themes
+      Then the <theme> theme has 12 badges
+      And its rarest badge is <legendary>
+
+      Examples:
+        | theme      | legendary         |
+        | Candy Land | Castle Sweetheart |
+        | Unicorns   | Aurora            |
+        | Seaside    | Wanda Whale       |
+
+    Scenario: A new theme arrives
+      Given the child has badges and stars from before the theme was added
+      When the app is opened with the new theme
+      Then the child still has every badge and star
+      And the next prize can come from the new theme
 
     Scenario: Not too many repeats
       Given the last two prizes were badges the child already had

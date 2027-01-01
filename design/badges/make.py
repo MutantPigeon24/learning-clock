@@ -10,12 +10,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import candy
+import seaside
 import unicorns
 from bake import bake
 from kit import page
 
-DRAW = {**candy.DRAW, **unicorns.DRAW}
-VIEW = {**candy.VIEW, **unicorns.VIEW}  # a bigger canvas for the ones that need the room
+DRAW = {**candy.DRAW, **unicorns.DRAW, **seaside.DRAW}
+VIEW = {**candy.VIEW, **unicorns.VIEW, **seaside.VIEW}  # a bigger canvas for the ones that need the room
 
 if __name__ == "__main__":
     out = Path(os.environ.get("OUT") or Path(__file__).resolve().parents[2] / "badges")
