@@ -165,6 +165,7 @@ Feature: Quiz
       And the child's pick gets a "You picked" tag
       And the other choice fades
       And the result says "This is the one."
+      And half a star quietly goes, if the child has any (13-badges.feature)
       And the quiz is over
 
   Rule: A right answer is celebrated

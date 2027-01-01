@@ -28,7 +28,9 @@ const MOST_PIECES = 11;
 const MIN_TEXT = 16;
 /** After a fifth star, the present comes this long after the jingle: time to see the answer and hear "Hooray!". */
 const PRESENT_MS = 1400;
-const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.4 7-6.4-3.5-6.4 3.5 1.4-7L1.8 9.2l7.1-.9z"/></svg>';
+const STAR = 'M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.4 7-6.4-3.5-6.4 3.5 1.4-7L1.8 9.2l7.1-.9z';
+const LEFT_HALF = 'M12 1.8V17.6L5.6 21.1l1.4-7L1.8 9.2l7.1-.9z';
+const RIGHT_HALF = 'M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.4 7L12 17.6z';
 
 // --- No DOM: tested in Node --------------------------------------------------
 
@@ -161,6 +163,29 @@ export function hearItState(voice) {
     : { name: 'Hear it', disabled: false };
 }
 
+/** The stars so far, as they are read out. */
+export function spokenStars(stars) {
+  const full = Math.floor(stars);
+  const half = stars > full;
+  return `${half ? (full ? `${full} and a half` : 'half a star') : full} of ${STARS} stars`;
+}
+
+/**
+ * The row of five stars, each full, half full or empty. change: 'won' pops
+ * the newest full star in; 'lost' fades out the half that was just taken.
+ */
+export function starRow(stars, change) {
+  const full = Math.floor(stars);
+  const half = stars > full;
+  return Array.from({ length: STARS }, (_, i) => {
+    const kind = i < full ? ' is-won' : half && i === full ? ' is-half' : '';
+    const popping = change === 'won' && i === full - 1 ? ' is-new' : '';
+    const fill = kind === ' is-half' ? `<path class="quiz-star-half" d="${LEFT_HALF}"/>` : '';
+    const lost = change === 'lost' && i === full ? `<path class="quiz-star-lost" d="${half ? RIGHT_HALF : LEFT_HALF}"/>` : '';
+    return `<span class="quiz-star${kind}${popping}"><svg viewBox="0 0 24 24"><path d="${STAR}"/>${fill}${lost}</svg></span>`;
+  }).join('');
+}
+
 // --- The page ----------------------------------------------------------------
 
 const svgPicture = (path, fill, stroke, turn = 0) =>
@@ -290,11 +315,19 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onPlac
 
   const prizeWaiting = () => prizes.stars() >= STARS;
 
-  /** The five stars, the ones won filled in. won: the newest pops in. */
-  function showStars(won = false) {
-    const stars = prizes.stars();
-    starStrip.setAttribute('aria-label', `${stars} of ${STARS} stars`);
-    starStrip.innerHTML = Array.from({ length: STARS }, (_, i) => `<span class="quiz-star${i < stars ? ' is-won' : ''}${won && i === stars - 1 ? ' is-new' : ''}">${STAR}</span>`).join('');
+  /** The five stars so far. change: 'won' or 'lost' shows what the answer did. */
+  function showStars(change) {
+    starStrip.setAttribute('aria-label', spokenStars(prizes.stars()));
+    starStrip.innerHTML = starRow(prizes.stars(), change);
+  }
+
+  /** Counts the answer, and shows and says the stars if they changed. */
+  function countAnswer(right) {
+    const before = prizes.stars();
+    prizes.answer(right);
+    if (prizes.stars() === before) return;
+    showStars(right ? 'won' : 'lost');
+    status.textContent += ` ${spokenStars(prizes.stars())}.`;
   }
 
   function openPresent() {
@@ -598,10 +631,8 @@ export function setUpQuiz({ opener, getOptions, reader, getRate, onScene, onPlac
     paintChoices();
     status.textContent = view.result.status;
     done.focus();
+    countAnswer(right);
     if (!right) return;
-    prizes.answer(true);
-    showStars(true);
-    status.textContent += ` ${prizes.stars()} of ${STARS} stars.`;
     const ms = playJingle();
     if (!lessMotion.matches && layout) {
       burst();

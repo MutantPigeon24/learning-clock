@@ -3,12 +3,13 @@ Feature: Badges
   I want to win surprise badges and keep them in a book
   So that I look forward to the next question
 
-  # Five right answers win a prize: one random badge. A wrong answer never
-  # takes a star away. Badges belong to themes (Candy Land, Unicorns and
-  # Seaside), and a prize can come from any of them.
+  # Five stars win a prize: one random badge. A right answer earns a star and a
+  # wrong one takes half a star away, so guessing doesn't win presents. There
+  # are never fewer than 0 stars. Badges belong to themes (Candy Land, Unicorns
+  # and Seaside), and a prize can come from any of them.
   # The collection is kept on the device.
 
-  Rule: Five right answers win a prize
+  Rule: Five stars win a prize
 
     Scenario Outline: Counting stars
       Given the child has <stars> stars
@@ -20,15 +21,51 @@ Feature: Badges
         | stars | answer | after | prize       |
         | 0     | right  | 1     | not waiting |
         | 0     | wrong  | 0     | not waiting |
+        | 0.5   | wrong  | 0     | not waiting |
+        | 0.5   | right  | 1.5   | not waiting |
+        | 1     | wrong  | 0.5   | not waiting |
         | 3     | right  | 4     | not waiting |
-        | 4     | wrong  | 4     | not waiting |
+        | 3.5   | right  | 4.5   | not waiting |
+        | 4     | wrong  | 3.5   | not waiting |
+        | 4.5   | wrong  | 4     | not waiting |
         | 4     | right  | 5     | waiting     |
+        | 4.5   | right  | 5     | waiting     |
         | 5     | right  | 5     | waiting     |
+        | 5     | wrong  | 5     | waiting     |
 
-    Scenario: Stars are kept
-      Given the child has 3 stars
+    # The row has five stars, so the half over 5 isn't kept. A prize that has
+    # been won is never taken back.
+
+    Scenario Outline: Stars are kept
+      Given the child has <stars> stars
       When the app is closed and opened again
-      Then the child still has 3 stars
+      Then the child still has <stars> stars
+
+      Examples:
+        | stars |
+        | 0.5   |
+        | 3     |
+        | 4.5   |
+
+    Scenario Outline: Half a star can be seen and heard
+      Given the child has <stars> stars
+      Then the row in the quiz shows <full> full stars and <half> half stars
+      And it is read out as "<spoken>"
+      And the badge book says "<book>"
+
+      Examples:
+        | stars | full | half | spoken                    | book                                 |
+        | 0     | 0    | 0    | 0 of 5 stars              | 0 of 5 stars for your next prize     |
+        | 0.5   | 0    | 1    | half a star of 5 stars    | ½ of 5 stars for your next prize     |
+        | 3     | 3    | 0    | 3 of 5 stars              | 3 of 5 stars for your next prize     |
+        | 3.5   | 3    | 1    | 3 and a half of 5 stars   | 3½ of 5 stars for your next prize    |
+        | 5     | 5    | 0    | 5 of 5 stars              | Your present is waiting in the quiz! |
+
+    Scenario: Losing half a star is quiet
+      Given the child has 3 stars
+      When the child gives a wrong answer
+      Then the third star gently empties by half
+      And there is no sound, no red and no cross
 
     Scenario: A prize that is waiting is never lost
       Given the child has 5 stars and has not opened the present

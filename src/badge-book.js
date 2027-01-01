@@ -38,7 +38,8 @@ export function tileText(badge, count, place, total = 12) {
 }
 
 /** Under the title: how far the next prize is. */
-export const starsText = (stars) => (stars >= STARS ? 'Your present is waiting in the quiz!' : `${stars} of ${STARS} stars for your next prize`);
+const withHalf = (stars) => (Number.isInteger(stars) ? `${stars}` : `${Math.floor(stars) || ''}½`);
+export const starsText = (stars) => (stars >= STARS ? 'Your present is waiting in the quiz!' : `${withHalf(stars)} of ${STARS} stars for your next prize`);
 
 /** opener: the book button. getState(): the prize state (prizes.js). Returns { open(themeId) }. */
 export function setUpBook({ opener, getState, reader, getRate }) {
