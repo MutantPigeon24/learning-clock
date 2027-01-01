@@ -8,7 +8,7 @@ import { examples } from './support/gherkin-examples.js';
 import { fakeStorage, brokenStorage } from './support/fake-storage.js';
 import { cardShape, cardText } from '../src/badge-card.js';
 import { bookGrid, starsText, tileText } from '../src/badge-book.js';
-import { glowFor, prizeStep, TIMES } from '../src/prize-screen.js';
+import { CONFETTI, glowFor, prizeStep, TIMES } from '../src/prize-screen.js';
 import { MIN_STAR, quizLayout, screenSizes, starSpot, tagPlaces } from '../src/layout.js';
 import { pairingsThatFit } from '../src/quiz-screen.js';
 import { BADGES, THEMES, RARITIES, badgeFiles, rarityOf } from '../src/badges.js';
@@ -91,7 +91,24 @@ describe('Some badges are rarer than others', () => {
     });
   }
 
-  test('100,000 prizes follow the chances, half from each theme', () => {
+  test('every theme is in the table, with its legendary badge', () => {
+    const themes = examples('13-badges.feature', 'Themes');
+    assert.deepEqual(themes.map((r) => r.theme), THEMES.map((t) => t.name));
+    for (const [i, row] of themes.entries()) {
+      const mine = BADGES.filter((b) => b.theme === THEMES[i].id);
+      assert.equal(mine.length, 12, row.theme);
+      assert.equal(mine.find((b) => b.rarity === 'legendary').name, row.legendary);
+    }
+  });
+
+  test('a book from before Seaside keeps its badges and stars, and can win the new ones', () => {
+    const old = { stars: 4, counts: Object.fromEntries(BADGES.filter((b) => b.theme !== 'seaside').map((b) => [b.id, 2])), repeats: 2 };
+    const state = readPrizes(fakeStorage({ [KEY]: JSON.stringify(old) }));
+    assert.deepEqual(state, old);
+    assert.equal(openPrize(addAnswer(state, true), mulberry32(3)).badge.theme, 'seaside');
+  });
+
+  test('100,000 prizes follow the chances, as many from each theme', () => {
     const random = mulberry32(7);
     const all = Object.fromEntries(BADGES.map((b) => [b.id, 1]));
     const won = {};
@@ -156,7 +173,7 @@ describe('Every badge has a name, a story and a picture', () => {
       }
       assert.ok(statSync(new URL(badgeFiles(b).still, root)).size <= 40_000, `${b.id} still`);
     }
-    assert.ok(total <= 3_500_000, `all the art: ${total}`);
+    assert.ok(total <= 5_300_000, `all the art: ${total}`);
   });
 });
 
@@ -195,6 +212,11 @@ describe('Opening the present', () => {
       seen.push(`${s.phase} ${s.taps}`);
     }
     assert.deepEqual(seen, ['wrapped 1', 'wrapped 1', 'wrapped 2', 'bursting 3', 'bursting 3', 'bursting 3', 'shadow 3', 'shadow 3', 'shown 3', 'shown 3', 'shown 3']);
+  });
+
+  test('every theme has its own confetti, or its badges could not burst out', () => {
+    assert.deepEqual(Object.keys(CONFETTI), THEMES.map((t) => t.id));
+    for (const colours of Object.values(CONFETTI)) assert.ok(colours.length >= 3);
   });
 
   test('the light climbs a rarity a tap and stops at the badge\'s own', () => {

@@ -43,7 +43,12 @@ export const TIMES = Object.freeze({
   legendary: Object.freeze({ bursting: 1500, shadow: 2400 }),
 });
 
-const CONFETTI = { candy: ['#ff6fa8', '#ffd23d', '#6fd6f5', '#8fe0a0', '#ffffff'], unicorns: ['#c69bff', '#ff9fd0', '#8fd3ff', '#ffe27a', '#ffffff'] };
+/** The colours that burst out of the present, for each theme. */
+export const CONFETTI = {
+  candy: ['#ff6fa8', '#ffd23d', '#6fd6f5', '#8fe0a0', '#ffffff'],
+  unicorns: ['#c69bff', '#ff9fd0', '#8fd3ff', '#ffe27a', '#ffffff'],
+  seaside: ['#4fd0e0', '#ff8a6b', '#ffd23d', '#7fb4f5', '#ffffff'],
+};
 const PIECES = { common: 26, rare: 36, 'super rare': 46, legendary: 64 };
 
 /**

@@ -2191,6 +2191,9 @@ body:has(.quiz[open]) .screen {
 .badge-card[data-theme='unicorns'] {
   --sky: linear-gradient(170deg, #E4F2FF 0%, #CDBBFF 60%, #B296FF 100%);
 }
+.badge-card[data-theme='seaside'] {
+  --sky: linear-gradient(170deg, #FFF3D1 0%, #A9EAF0 55%, #58C8E0 100%);
+}
 .badge-card[data-effect='glitter'] { --frame: linear-gradient(135deg, #D7F2FF, #7CCBF5 50%, #D7F2FF); }
 .badge-card[data-effect='holo'] { --frame: linear-gradient(135deg, #FFD0F4, #B9A2FF 35%, #9BE8FF 65%, #FFD0F4); }
 .badge-card[data-effect='rainbow'] { --frame: linear-gradient(135deg, #FFB3B3, #FFE07A 25%, #A9EEB0 50%, #9FD6FF 75%, #E2B3FF); }
@@ -2426,6 +2429,9 @@ body:has(.quiz[open]) .screen {
 .book[data-theme='unicorns'] {
   background: linear-gradient(165deg, #3F6FC8 0%, #5A4CC0 50%, #6E3BA8 100%);
 }
+.book[data-theme='seaside'] {
+  background: linear-gradient(165deg, #0F7C93 0%, #17629F 50%, #2A3F8C 100%);
+}
 .book::backdrop {
   background: #3A2675;
 }
@@ -2655,9 +2661,23 @@ body:has(.quiz[open]) .screen {
   .book-tabs { padding-right: calc(var(--kid) + 12px); }
   .book-page { grid-column: 1 / -1; }
 }
-@media (max-height: 500px) and (min-width: 561px) and (max-width: 780px) {
+/* Three tabs side by side in a narrow window: "found" is only read out, and
+   the picture goes above the words, or away where there is no height for it. */
+@media (max-width: 860px) {
+  .book-tabs { gap: 8px; }
+  .book-tab-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 680px) and (min-height: 501px) {
+  .book-tab { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 0; padding: 4px 2px; text-align: center; }
+  .book-tab-picture { width: 44px; height: 44px; }
+  .book-tab-name { font-size: 17px; }
+}
+@media (max-height: 500px) and (max-width: 780px) {
+  .book-tab { justify-content: center; padding: 2px 4px; text-align: center; }
   .book-tab-picture { display: none; }
-  .book-tab { padding-left: 12px; }
+}
+@media (max-height: 500px) and (min-width: 561px) and (max-width: 700px) {
+  .book-head { max-width: 140px; }
 }
 
 /* Less motion: nothing shakes, spins or flies. Light, the card and the

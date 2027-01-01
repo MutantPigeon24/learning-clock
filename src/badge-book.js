@@ -70,7 +70,7 @@ export function setUpBook({ opener, getState, reader, getRate }) {
     tab.id = `book-tab-${t.id}`;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-controls', 'book-page');
-    tab.innerHTML = `<span class="book-tab-picture"></span><span class="book-tab-words"><span class="book-tab-name">${t.name}</span><span class="book-tab-found"></span></span>`;
+    tab.innerHTML = `<span class="book-tab-picture"></span><span class="book-tab-words"><span class="book-tab-name">${t.name}</span><span class="book-tab-found"><span class="book-tab-count"></span><span class="book-tab-word"> found</span></span></span>`;
     tab.addEventListener('click', () => turnTo(t.id));
     tab.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -93,7 +93,7 @@ export function setUpBook({ opener, getState, reader, getRate }) {
       tabEls[i].querySelector('.book-tab-picture').replaceChildren(mine ? stillOf(mine) : badgeShape(badgesOf(t.id)[0]));
       tabEls[i].setAttribute('aria-selected', String(t.id === theme));
       tabEls[i].tabIndex = t.id === theme ? 0 : -1;
-      tabEls[i].querySelector('.book-tab-found').textContent = `${found} of ${total} found`;
+      tabEls[i].querySelector('.book-tab-count').textContent = `${found} of ${total}`;
     });
     $('book-stars').textContent = starsText(state.stars);
     page.setAttribute('aria-labelledby', `book-tab-${theme}`);
