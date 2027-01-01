@@ -198,7 +198,7 @@ def seagull():
     o.append(move("wave", (222, 380), "".join(p.piece(limb([(a, b), ((a + x) / 2, (b + y) / 2 + 12), (x, y)], w + 10, w - 10), colour, .9, 36) for (a, b, x, y, w), colour in zip(wing[::-1], (grey, "#bccadd", grey, dark)))))
     o.append(p.piece("M 190 462 C 150 468 118 490 100 520 C 138 534 186 528 220 504 Z", dark, .9, 40))
     hold = "".join(p.piece(limb(line, 62, 22), colour, .9, 34) for line, colour in (
-        ([(372, 356), (436, 384), (462, 436), (436, 490), (364, 514)], dark), ([(372, 356), (428, 384), (450, 430), (420, 474), (344, 487)], grey), ([(372, 356), (420, 384), (438, 424), (406, 454), (334, 456)], "#bccadd")))
+        ([(372, 356), (436, 384), (456, 432), (428, 482), (366, 506)], dark), ([(372, 356), (428, 384), (450, 430), (420, 474), (344, 487)], grey), ([(372, 356), (420, 384), (438, 424), (406, 454), (334, 456)], "#bccadd")))
     o.append(hold)
     o.append(p.piece("M 292 268 C 372 268 420 340 420 414 C 418 484 364 520 292 520 C 218 520 170 480 170 410 C 170 340 216 268 292 268 Z", c, 1.2, 38))
     o.append(p.piece("M 228 502 C 256 512 330 514 358 500 C 340 516 316 521 292 520 C 268 520 244 514 228 502 Z", "#d8e2f0", .2, 30))
@@ -218,7 +218,7 @@ def seagull():
     o.append(k.piece("M -60 -74 C -26 -60 24 -60 60 -74 L 29 50 C 16 56 -16 56 -29 50 Z", "#ff5f6d", 1.1, 50))
     o += [k.flat(d, "#ffffff", .95) for d in ("M -32 -66 L -14 -63 L -5 53 L -16 53 Z", "M 12 -63 L 32 -66 L 19 53 L 8 53 Z")]
     # the same wing again, but only where it comes round in front (the edge runs beside the cone, so no seam shows)
-    o.append(p.only(hold, "M 300 434 L 392 434 L 426 408 L 452 380 L 600 380 L 600 600 L 300 600 Z"))
+    o.append(p.only(hold, "M 300 446 L 404 444 C 424 434 442 412 450 380 L 600 380 L 600 600 L 300 600 Z"))
     return o + h.eyes((-56, -12), (56, -12), r=1.3, iris="#3f7fb8")
 
 
@@ -370,17 +370,19 @@ def shark():
     o.append(move("sway", (200, 480), p.piece(flip("M 372 500 C 436 500 470 474 486 448 C 496 424 514 410 536 406 C 540 424 538 440 530 456 C 556 458 570 476 576 504 C 540 512 512 506 492 492 C 462 532 420 550 372 548 Z"), dark, 1.0, 40)))
     # one fin waves, the other has the map
     o.append(move("wave", (196, 408), p.piece("M 226 378 C 168 372 110 336 74 284 C 62 318 66 360 88 392 C 118 434 174 452 222 446 Z", c, 1.0, 36)))
-    # the treasure map: his palm behind it, his thumb over the front
-    o.append(p.piece("M 372 372 C 420 384 470 384 512 352 C 548 380 548 436 506 466 C 470 488 414 478 372 448 Z", c, 1.0, 36))
-    m = Pose(p, 500, 366, 1.12, 8)
-    o.append(m.piece("M -66 -62 C -40 -70 -20 -54 0 -60 C 22 -68 44 -54 66 -62 L 62 -20 L 68 22 L 62 60 C 40 68 20 54 0 60 C -22 66 -44 54 -66 62 L -62 20 L -68 -20 Z", "#ffe7b0", 1.0, 40))
-    o += [m.mark(pts, "#c98a54", 6) for pts in ([(-44, -34), (-36, -40), (-26, -40)], [(-16, -34), (-10, -26), (-4, -20)], [(6, -18), (14, -22), (18, -28)])]
-    o += [m.mark([(28, -42), (38, -31), (50, -20)], "#ff4f5f", 10), m.mark([(50, -42), (38, -31), (28, -20)], "#ff4f5f", 10)]
-    o.append(p.join(p.piece("M 424 478 C 424 440 440 404 470 388 C 488 382 498 396 494 412 C 488 440 474 464 456 482 Z", c, .9, 22), 442, 470, 26))
+    # the other fin hugs the map: out from his side, round behind it, and its tip over the front
+    hold = p.piece("M 372 356 C 432 358 480 380 490 430 C 496 474 460 506 414 503 C 380 501 352 493 328 472 C 362 474 398 470 420 454 C 440 438 424 424 372 424 Z", c, 1.0, 40)
+    o.append(hold)
     o.append(p.piece("M 300 300 C 384 300 426 364 424 440 C 422 510 376 556 300 556 C 224 556 178 510 176 440 C 174 364 216 300 300 300 Z", c, 1.1, 38))
     vest = "M 300 340 C 358 340 386 386 386 444 C 386 508 352 546 300 546 C 248 546 214 508 214 444 C 214 386 242 340 300 340 Z"
     o.append(p.piece(vest, belly, .5, 32))
     o.append(p.only("".join(p.piece(limb([(190, y), (300, y + 12), (410, y)], 22, 22), "#ff5f6d", .2, 40) for y in (404, 452, 500)), vest))
+    # the treasure map, flat against his tummy (a fin has no fingers, so it can't pinch)
+    m = Pose(p, 390, 436, 1.06, 9)
+    o.append(m.piece("M -66 -62 C -40 -70 -20 -54 0 -60 C 22 -68 44 -54 66 -62 L 62 -20 L 68 22 L 62 60 C 40 68 20 54 0 60 C -22 66 -44 54 -66 62 L -62 20 L -68 -20 Z", "#ffe7b0", 1.0, 40))
+    o += [m.mark(pts, "#c98a54", 6) for pts in ([(-52, -2), (-45, -10), (-36, -13)], [(-25, -12), (-17, -7), (-11, 0)], [(-3, 0), (5, -6), (10, -14)])]
+    o += [m.mark([(20, -42), (31, -30), (43, -18)], "#ff4f5f", 10), m.mark([(43, -42), (31, -30), (20, -18)], "#ff4f5f", 10)]
+    o.append(p.only(hold, "M 250 450 L 424 452 C 444 438 458 416 462 388 L 600 392 L 600 600 L 250 600 Z"))
     for x, way in ((246, -1), (354, 1)):
         o.append(p.piece(place("M -26 -14 C 0 -28 34 -18 48 8 C 34 22 -18 24 -32 12 C -36 2 -34 -8 -26 -14 Z", x, 558, 1.0, way), dark, 1.0, 26))
     # his head: a big friendly snout
