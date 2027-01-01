@@ -249,6 +249,7 @@ MOVES = """
 .drift { animation: drift 3.4s ease-in-out infinite; }
 .wave { animation: wave 1.1s ease-in-out infinite; }
 .sway { animation: sway 4s ease-in-out infinite; }
+.curl { animation: curl 3s ease-in-out infinite; }
 .tick { animation: tick 12s steps(12) infinite; }
 .tock { animation: tick 12s steps(12) infinite reverse; }
 .twinkle { animation: twinkle 2.6s ease-in-out infinite; }
@@ -267,6 +268,7 @@ MOVES = """
 @keyframes drift { 0%, 100% { transform: skewX(-3deg); } 50% { transform: translateY(-5px) skewX(5deg); } }
 @keyframes wave { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
 @keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(2deg); } }
+@keyframes curl { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
 @keyframes tick { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 """
