@@ -18,6 +18,7 @@ Each `.feature` file describes one part of the Learning Clock in Gherkin.
 | `11-hour-and-minute-colours.feature` | Hour colour and minute colour on the same parts of every display, the minutes ring, each look's own pair, pairs a child can pick, contrast, and the helpers switched off |
 | `12-quiz.feature` | The quiz: one question with three choices, on a screen of its own, in all six pairings of analog, digital and words; 5-minute times; wrong choices from real mistakes; the gentle wrong-answer and celebrated right-answer endings; Done and Another one; the grown-up's settings |
 | `13-badges.feature` | Prizes: five stars win a random badge (a right answer earns one, a wrong one takes half away); four rarities; the present, its reveal and the calmer one with less motion; the badge book with counts, names, stories and silhouettes |
+| `14-sticker-scenes.feature` | Pictures children make with the badges they have won: an album of up to 12, six scenes, adding, moving, turning, resizing and taking off stickers, Undo, and saving by itself |
 
 Tags: `@future` means not in the first version (on a whole feature, or on one `Rule:`). `@low-priority` means build it after everything else works.
 

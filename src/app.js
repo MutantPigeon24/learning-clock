@@ -23,6 +23,8 @@ import { hearItState, setUpQuiz } from './quiz-screen.js';
 import { addAnswer, addBadge, openPrize, PRIZES_KEY, readPrizes, savePrizes } from './prizes.js';
 import { setUpPrize } from './prize-screen.js';
 import { setUpBook } from './badge-book.js';
+import { PICTURES_KEY, readPictures, savePictures } from './pictures.js';
+import { setUpAlbum } from './album.js';
 
 const CENTRE = VIEWBOX / 2;
 // Settings for features that aren't built yet stay out of the settings panel.
@@ -519,6 +521,10 @@ function keepPrizes(next) {
 // them: carry on from there, so neither window's badges are lost.
 window.addEventListener('storage', (e) => {
   if (e.key === PRIZES_KEY) prizes = readPrizes(storage);
+  if (e.key === PICTURES_KEY) {
+    pictures = readPictures(storage);
+    album.refresh();
+  }
 });
 
 const prizeScreen = setUpPrize({
@@ -547,6 +553,20 @@ const book = setUpBook({
   getRate: () => SPEECH_RATE[settings.talkingSpeed],
 });
 showSpeech(reader.state());
+
+// --- Sticker scenes ------------------------------------------------------------
+
+let pictures = readPictures(storage);
+
+const album = setUpAlbum({
+  opener: $('book-scenes'),
+  getCounts: () => prizes.counts,
+  getAlbum: () => pictures,
+  keepAlbum(next) {
+    pictures = next;
+    savePictures(storage, pictures);
+  },
+});
 
 // --- Start -------------------------------------------------------------------
 

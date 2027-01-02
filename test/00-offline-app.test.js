@@ -11,6 +11,7 @@ import { keepFilesStored, startOffline } from '../src/pwa.js';
 import { LOOK_IDS, LOOKS } from '../src/colours.js';
 import { lookFiles } from '../src/look-art.js';
 import { BADGES, badgeFiles } from '../src/badges.js';
+import { SCENES, sceneFile } from '../src/sticker-scenes.js';
 
 const root = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
@@ -42,8 +43,9 @@ function linksIn(extension, text) {
 /**
  * Every file the app loads, starting from index.html: links and scripts in
  * the page, icons in the manifest, JS imports (static, dynamic and
- * re-exports), url() and @import in CSS, and every badge's and look's
- * pictures, whose addresses badgeFiles and lookFiles work out.
+ * re-exports), url() and @import in CSS, and every badge's, look's and
+ * sticker scene's pictures, whose addresses badgeFiles, lookFiles and
+ * sceneFile work out.
  */
 function filesTheAppLoads() {
   const found = new Set();
@@ -58,6 +60,7 @@ function filesTheAppLoads() {
   };
   visit('./index.html');
   for (const badge of BADGES) Object.values(badgeFiles(badge)).forEach(visit);
+  for (const scene of SCENES) visit(sceneFile(scene.id));
   LOOK_IDS.flatMap(lookFiles).forEach((file) => visit(`./${file}`));
   return found;
 }

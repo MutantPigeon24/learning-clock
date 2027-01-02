@@ -8,7 +8,7 @@
 // run `npm run stamp` to update it. Changing BUILD changes this file, which is
 // how the browser notices a new version.
 
-const BUILD = '5ef1e84888af';
+const BUILD = '8d4203a5df1e';
 const CACHE_PREFIX = 'learning-clock-';
 const CACHE = CACHE_PREFIX + BUILD;
 const START_PAGE = './index.html';
@@ -28,6 +28,7 @@ const FILES = [
   './fonts/chewy.woff2',
   './fonts/grandstander-800.woff2',
   './fonts/sniglet-800.woff2',
+  './src/album.js',
   './src/app.js',
   './src/badge-book.js',
   './src/badge-card.js',
@@ -45,6 +46,8 @@ const FILES = [
   './src/look-picker.js',
   './src/look-pictures.js',
   './src/panel.js',
+  './src/picture-view.js',
+  './src/pictures.js',
   './src/prize-screen.js',
   './src/prize-sounds.js',
   './src/prizes.js',
@@ -57,7 +60,10 @@ const FILES = [
   './src/set-clock.js',
   './src/settings.js',
   './src/sound.js',
+  './src/sticker-moves.js',
+  './src/sticker-scenes.js',
   './src/storage.js',
+  './src/studio.js',
   './src/time.js',
   './looks/astronaut-asleep.webp',
   './looks/astronaut.webp',
@@ -205,6 +211,12 @@ const FILES = [
   './badges/whale.webp',
   './badges/wrapped-sweet.svg',
   './badges/wrapped-sweet.webp',
+  './scenes/beach.webp',
+  './scenes/night-sky.webp',
+  './scenes/snowy-hills.webp',
+  './scenes/sweet-town.webp',
+  './scenes/under-the-sea.webp',
+  './scenes/unicorn-meadow.webp',
 ];
 
 // Store every file. `cache: 'reload'` skips the browser's own HTTP cache, so a
