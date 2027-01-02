@@ -224,6 +224,11 @@
       <h2 class="book-title" id="book-title" tabindex="-1">My badges</h2>
       <p class="book-stars" id="book-stars"></p>
     </div>
+    <!-- To the sticker scenes: a picture with a star stuck on it. -->
+    <button type="button" class="prize-button book-scenes" id="book-scenes" aria-label="Sticker scenes" aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 11v6.5a2.5 2.5 0 0 1-2.5 2.5H5.5a2.5 2.5 0 0 1-2.5-2.5V7A2.5 2.5 0 0 1 5.5 4.5H12"/><path d="M3.5 17l4.5-5 4 4.2 2.7-2.7 5 5.2"/><path class="book-scenes-star" d="M18 1.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z"/></svg>
+      <span>Sticker scenes</span>
+    </button>
     <button type="button" class="round-close" id="book-close" aria-label="Close my badges">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -238,6 +243,61 @@
       <button type="button" class="prize-button" id="badge-look-hear" data-hear><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>Hear it</span></button>
       <button type="button" class="prize-button prize-main" id="badge-look-close"><span>Back</span></button>
     </div>
+  </dialog>
+
+  <!-- The album of sticker pictures, picking a scene, and the question before
+       a picture is thrown away (src/album.js). -->
+  <dialog class="album" id="album" aria-labelledby="album-title">
+    <div class="album-head">
+      <h2 class="book-title" id="album-title" tabindex="-1">Sticker scenes</h2>
+      <p class="album-note" id="album-note" hidden></p>
+    </div>
+    <button type="button" class="round-close" id="album-close" aria-label="Close sticker scenes">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="album-pictures" id="album-pictures"></div>
+  </dialog>
+  <dialog class="album" id="scene-pick" aria-labelledby="scene-pick-title">
+    <div class="album-head">
+      <h2 class="book-title" id="scene-pick-title">Pick a scene</h2>
+    </div>
+    <button type="button" class="round-close" id="scene-pick-close" aria-label="Close the scenes">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="scene-tiles" id="scene-tiles"></div>
+  </dialog>
+  <dialog class="throw-away" id="throw-away" aria-labelledby="throw-away-title">
+    <h2 class="throw-away-title" id="throw-away-title">Throw this picture away?</h2>
+    <div class="throw-away-picture" id="throw-away-picture" aria-hidden="true"></div>
+    <div class="throw-away-buttons">
+      <button type="button" class="prize-button" id="throw-away-yes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.2 11v5M13.8 11v5"/></svg><span>Throw away</span></button>
+      <button type="button" class="prize-button prize-main" id="throw-away-keep"><span>Keep it</span></button>
+    </div>
+  </dialog>
+
+  <!-- Making a picture (src/studio.js): the scene, the chosen sticker's handle
+       and bin, and the tray. Sizes come from studioLayout. -->
+  <dialog class="studio" id="studio" aria-labelledby="studio-title">
+    <h2 class="visually-hidden" id="studio-title" tabindex="-1"></h2>
+    <p class="visually-hidden" id="studio-status" role="status"></p>
+    <p class="visually-hidden" id="studio-keys">Arrow keys move it, plus and minus change its size, comma and full stop turn it, and Delete takes it off.</p>
+    <div class="studio-stage" id="studio-stage">
+      <div id="studio-picture"></div>
+      <p class="studio-hint" id="studio-hint">Tap a sticker to put it in your picture!</p>
+      <p class="studio-note" id="studio-note" hidden></p>
+      <div class="studio-handle" id="studio-handle" aria-hidden="true" hidden>
+        <svg viewBox="0 0 24 24"><path d="M19.6 12.6a7.7 7.7 0 1 1-2.2-6"/><path d="M20 2.6v5h-5"/></svg>
+      </div>
+      <button type="button" class="studio-bin" id="studio-bin" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.2 11v5M13.8 11v5"/></svg>
+      </button>
+    </div>
+    <div class="studio-buttons">
+      <button type="button" class="prize-button" id="studio-undo" aria-label="Undo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg><span>Undo</span></button>
+      <button type="button" class="prize-button prize-main" id="studio-done" aria-label="Done"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Done</span></button>
+    </div>
+    <div class="studio-tray" id="studio-tray" role="group" aria-label="Your stickers"><div class="studio-tiles"></div></div>
+    <div class="studio-ghost" id="studio-ghost" aria-hidden="true" hidden></div>
   </dialog>
 </body>
 </html>
